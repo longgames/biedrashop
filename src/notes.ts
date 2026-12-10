@@ -1,7 +1,7 @@
 // Uwagi po zakupach: „nie było herbaty i jajek, a makaron tylko 2”.
 // Z tekstu wyciągamy, czego nie kupiono i co kupiono tylko częściowo – reszta listy jest kupiona.
 // Wynik to propozycja – użytkownik ją ogląda, poprawia i akceptuje.
-import { matchAt, words, type Item, type ListData } from './model';
+import { matchAt, namesOf, words, type Item, type ListData } from './model';
 import { parseNumber, parseUnit } from './guess';
 
 export type Outcome = { kind: 'bought' } | { kind: 'missing' } | { kind: 'partial'; qty: number };
@@ -69,7 +69,10 @@ export function parseNotes(d: ListData, items: [string, Item][], text: string): 
   for (const [id] of items) outcome[id] = { kind: 'bought' };
   const mentioned: string[] = [];
   const toks = tokenize(text);
-  const names = items.map(([id, it]) => ({ id, it, w: words(d.products?.[it.p]?.name ?? '') })).filter((x) => x.w.length);
+  // nazwa produktu i jego odpowiedniki („twaróg” = „ser biały”)
+  const names = items
+    .flatMap(([id, it]) => namesOf(d.products?.[it.p]).map((n) => ({ id, it, w: words(n) })))
+    .filter((x) => x.w.length);
   // dłuższe nazwy najpierw („mleko kokosowe” przed „mleko”)
   names.sort((a, b) => b.w.length - a.w.length);
 

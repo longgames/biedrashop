@@ -1,6 +1,6 @@
 // Zmiany danych listy. Każda operacja zwraca listę zapisów (ścieżka → wartość, null = usuń),
 // które `ListStore` nakłada lokalnie i wysyła do bazy. Ścieżki są względne do `lists/<id>`.
-import { findProduct, joinCsv, csv, newId, capitalize, layoutOf, type Item, type ListData, type Section, type Category } from './model';
+import { aliasesOf, findProduct, norm, joinCsv, csv, newId, capitalize, layoutOf, type Item, type ListData, type Section, type Category } from './model';
 import { guessCategory, guessStores, type Entry } from './guess';
 import type { Outcome } from './notes';
 
@@ -131,6 +131,64 @@ export function setProduct(d: ListData, pid: string, patch: Record<string, unkno
   const p = d.products?.[pid];
   if (!p) return [];
   return Object.entries(patch).map(([k, v]) => ({ path: `products/${pid}/${k}`, value: v === '' || v === undefined ? null : v }));
+}
+
+/** Odpowiedniki: zapis listy innych nazw produktu (bez duplikatów i bez nazwy głównej). */
+export function setAliases(d: ListData, pid: string, names: string[]): Write[] {
+  const p = d.products?.[pid];
+  if (!p) return [];
+  const seen = new Set([norm(p.name)]);
+  const out: string[] = [];
+  for (const raw of names) {
+    const a = raw.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+    const k = norm(a);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    out.push(a);
+  }
+  return [{ path: `products/${pid}/alias`, value: out.length ? out.join(',') : null }];
+}
+
+/**
+ * Połączenie dwóch produktów w jeden („ser biały” to to samo co „Twaróg”): nazwa i odpowiedniki `from`
+ * stają się odpowiednikami `into`, historia i pozycje na liście przechodzą na `into`, `from` znika z planów.
+ */
+export function mergeProducts(d: ListData, into: string, from: string): Write[] {
+  const a = d.products?.[into];
+  const b = d.products?.[from];
+  if (!a || !b || into === from) return [];
+  const w: Write[] = [...setAliases(d, into, [...aliasesOf(a), b.name, ...aliasesOf(b)])];
+  if (!a.cat && b.cat) w.push({ path: `products/${into}/cat`, value: b.cat });
+  if (!a.stores && b.stores) w.push({ path: `products/${into}/stores`, value: b.stores });
+  if (!a.unit && b.unit) w.push({ path: `products/${into}/unit`, value: b.unit });
+  for (const [hid, h] of Object.entries(d.hist ?? {})) if (h.p === from) w.push({ path: `hist/${hid}/p`, value: into });
+  const openInto = Object.entries(d.items ?? {}).find(([, it]) => it.p === into && !it.bought);
+  for (const [iid, it] of Object.entries(d.items ?? {})) {
+    if (it.p !== from) continue;
+    if (!it.bought && openInto) {
+      // oba były na liście – zostaje jedna pozycja (sklepy łącznie, ilość jeśli brakowało)
+      const [oid, o] = openInto;
+      w.push({ path: `items/${oid}/stores`, value: joinCsv([...o.stores.split(','), ...it.stores.split(',')].filter(Boolean)) });
+      if (o.qty === undefined && it.qty !== undefined) {
+        w.push({ path: `items/${oid}/qty`, value: it.qty });
+        if (it.unit) w.push({ path: `items/${oid}/unit`, value: it.unit });
+      }
+      w.push({ path: `items/${iid}`, value: null });
+    } else w.push({ path: `items/${iid}/p`, value: into });
+  }
+  for (const sid of Object.keys(d.stores ?? {})) {
+    const lay = layoutOf(d, sid);
+    if (!lay.some((s) => s.items.includes(from))) continue;
+    const has = lay.some((s) => s.items.includes(into));
+    const next = lay.map((s) => ({
+      ...s,
+      items: has ? s.items.filter((x) => x !== from) : s.items.map((x) => (x === from ? into : x)),
+      ...(s.gaps ? { gaps: s.gaps.map((g) => (g === from ? into : g)) } : {}),
+    }));
+    w.push(...setLayout(sid, next));
+  }
+  w.push({ path: `products/${from}`, value: null });
+  return w;
 }
 
 /** Usunięcie produktu z katalogu, układów i listy. */

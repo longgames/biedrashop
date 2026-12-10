@@ -450,3 +450,11 @@ blockquote { margin: 8px 0; padding-left: 10px; border-left: 3px solid var(--lin
 [data-palette='noc'] .chip.store:not(.on), [data-palette='noc'] .store-tag,
 [data-palette='granat'] .chip.store:not(.on), [data-palette='granat'] .store-tag { color: color-mix(in srgb, var(--sc) 55%, white); }
 .aisle-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* odpowiedniki produktu */
+.alias-chip { display: inline-flex; align-items: center; gap: 6px; padding-right: 4px; cursor: default; }
+.alias-x { border: 0; background: none; color: var(--muted); font-size: .8rem; padding: 2px 5px; border-radius: 5px; cursor: pointer; }
+.alias-x:hover { background: var(--sunk); color: var(--danger); }
+.alias-conflict { background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: 10px; padding: 10px 12px; }
+.alias-conflict p { margin: 0 0 8px; font-size: .9rem; }
+.alias-list { font-weight: 400; }

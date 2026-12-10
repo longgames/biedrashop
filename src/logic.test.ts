@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { emptyList, openItems, layoutOf, type ListData } from './model';
+import { emptyList, openItems, layoutOf, findProduct, type ListData } from './model';
 import { parseEntry, splitEntries, guessStores, guessCategory, suggestQty } from './guess';
-import { addEntry, buy, applyOutcome, unbuy } from './ops';
+import { addEntry, buy, applyOutcome, unbuy, setAliases, mergeProducts } from './ops';
 import { parseNotes } from './notes';
 import { gridToSections, readCsv, applyImport } from './importer';
 import { setAt } from './sync/transport';
@@ -185,5 +185,34 @@ describe('domyślny plan Biedronki (plik użytkownika)', () => {
     // „jajka” wpisane w Dodaj trafia na istniejący produkt z planu
     const r = addEntry(d, parseEntry(d, 'jajka 10'))!;
     expect(r.writes.some((w) => w.path.startsWith('products/'))).toBe(false);
+  });
+});
+
+describe('odpowiedniki', () => {
+  it('twaróg = ser biały: dodawanie, uwagi i łączenie produktów', () => {
+    let d = add(emptyList(), 'twaróg');
+    const tw = findProduct(d, 'twaróg')!;
+    d = apply(d, setAliases(d, tw, ['ser biały', 'twarożek', 'Twaróg', 'ser biały']));
+    expect(d.products![tw].alias).toBe('ser biały,twarożek');
+    expect(findProduct(d, 'ser biały')).toBe(tw);
+    expect(findProduct(d, 'sera białego')).toBe(tw);
+    // „ser biały 2” nie dubluje pozycji, tylko ustawia ilość twarogu
+    d = add(d, 'ser biały 2');
+    expect(openItems(d)).toHaveLength(1);
+    expect(itemByName(d, 'twaróg')[1].qty).toBe(2);
+    // uwagi po zakupach rozpoznają odpowiednik
+    const items = openItems(d);
+    const r = parseNotes(d, items, 'nie było sera białego, reszta ok');
+    expect(r.outcome[items[0][0]].kind).toBe('missing');
+
+    // osobny produkt „Serek wiejski” łączony z twarogiem
+    d = add(d, 'serek wiejski 3 @szubryt');
+    const sw = findProduct(d, 'serek wiejski')!;
+    d = apply(d, mergeProducts(d, tw, sw));
+    expect(d.products![sw]).toBeUndefined();
+    expect(d.products![tw].alias).toBe('ser biały,twarożek,Serek wiejski');
+    expect(openItems(d)).toHaveLength(1);
+    expect(openItems(d)[0][1].stores.split(',').sort()).toEqual(['biedronka', 'szubryt']);
+    expect(findProduct(d, 'serek wiejski')).toBe(tw);
   });
 });

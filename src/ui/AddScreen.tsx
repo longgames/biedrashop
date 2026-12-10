@@ -1,6 +1,6 @@
 // Tryb „Dodaj” – szybkie dopisywanie brakujących produktów (ekran startowy).
 import { useMemo, useRef, useState } from 'react';
-import { csv, plural, fmtQty, norm, openItems, productName, storesSorted, findProduct, catsSorted, type Item } from '../model';
+import { aliasesOf, namesOf, csv, plural, fmtQty, norm, openItems, productName, storesSorted, findProduct, catsSorted, type Item } from '../model';
 import { parseEntry, splitEntries, guessStores, suggestQty } from '../guess';
 import { addEntry, removeItem, updateItem, setProduct } from '../ops';
 import { ConfirmButton, Sheet, Stepper, StoreTag, StoreToggles, UNITS, storeColor, type Ctx } from './common';
@@ -50,14 +50,12 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
         .sort((a, b) => (freq.get(b[0]) ?? 0) - (freq.get(a[0]) ?? 0))
         .slice(0, 12);
     }
+    const hit = (n: string) => n.startsWith(q) || n.includes(' ' + q) || (q.length >= 3 && n.includes(q));
     return all
-      .filter(([, p]) => {
-        const n = norm(p.name);
-        return n.startsWith(q) || n.includes(' ' + q) || (q.length >= 3 && n.includes(q));
-      })
+      .filter(([, p]) => namesOf(p).some((x) => hit(norm(x))))
       .sort((a, b) => {
-        const sa = norm(a[1].name).startsWith(q) ? 0 : 1;
-        const sb = norm(b[1].name).startsWith(q) ? 0 : 1;
+        const sa = namesOf(a[1]).some((x) => norm(x).startsWith(q)) ? 0 : 1;
+        const sb = namesOf(b[1]).some((x) => norm(x).startsWith(q)) ? 0 : 1;
         return sa - sb || (freq.get(b[0]) ?? 0) - (freq.get(a[0]) ?? 0) || a[1].name.localeCompare(b[1].name, 'pl');
       })
       .slice(0, 8);
@@ -147,6 +145,12 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
               return (
                 <button type="button" key={pid} className={'chip' + (onList.has(pid) ? ' on-list' : '')} onClick={() => pick(pid)}>
                   {p.name}
+                  {(() => {
+                    const q = norm(preview?.name ?? '');
+                    if (!q || norm(p.name).startsWith(q) || norm(p.name).includes(' ' + q)) return null;
+                    const a = aliasesOf(p).find((x) => norm(x).startsWith(q) || norm(x).includes(' ' + q) || norm(x).includes(q));
+                    return a ? <span className="muted"> = {a}</span> : null;
+                  })()}
                   {sq && preview?.qty === undefined ? <span className="muted"> · {fmtQty(sq.qty, sq.unit)}</span> : null}
                   {onList.has(pid) ? ' ✓' : ''}
                 </button>

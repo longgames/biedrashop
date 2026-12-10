@@ -17,6 +17,8 @@ export interface Product {
   stores?: string;
   /** jednostka domyślna, np. „kg”, „op” */
   unit?: string;
+  /** odpowiedniki – inne nazwy tego samego produktu (po przecinku), np. „ser biały” dla „Twaróg” */
+  alias?: string;
   at: number;
 }
 
@@ -221,14 +223,25 @@ export function findProduct(d: ListData, name: string): string | undefined {
   const n = norm(name);
   if (!n) return undefined;
   const ps = Object.entries(d.products ?? {});
-  const exact = ps.find(([, p]) => norm(p.name) === n);
+  const exact = ps.find(([, p]) => norm(p.name) === n) ?? ps.find(([, p]) => aliasesOf(p).some((a) => norm(a) === n));
   if (exact) return exact[0];
   const w = words(name);
-  const loose = ps.find(([, p]) => {
-    const pw = words(p.name);
+  const same = (s: string) => {
+    const pw = words(s);
     return pw.length === w.length && matchAt(pw, w, 0) === w.length;
-  });
+  };
+  const loose = ps.find(([, p]) => same(p.name)) ?? ps.find(([, p]) => aliasesOf(p).some(same));
   return loose?.[0];
+}
+
+/** Odpowiedniki produktu (inne nazwy). */
+export function aliasesOf(p: Product | undefined): string[] {
+  return csv(p?.alias).map((a) => a.trim()).filter(Boolean);
+}
+
+/** Wszystkie nazwy produktu: główna + odpowiedniki. */
+export function namesOf(p: Product | undefined): string[] {
+  return p ? [p.name, ...aliasesOf(p)] : [];
 }
 
 /** Pozycje do kupienia (bez kupionych), najnowsze na końcu. */

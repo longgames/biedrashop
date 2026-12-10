@@ -24,6 +24,10 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
   (pole zostaje otwarte na kolejne); pod kolumną „+ produkt” (koniec ostatniej grupy) i „+ nowa grupa (z odstępem)”.
 - Edycja produktu z planu: stuknięcie → pasek → „✎ Edytuj” (albo dwuklik) → `ProductSheet` (nazwa – zapis na Enter/blur/zamknięcie,
   także Esc; sklepy pokazują stan rzeczywisty z `guessStores`, „↺ Automatycznie” czyści ręczny wybór; kategoria; usunięcie).
+- Odpowiedniki (`Product.alias`, nazwy po przecinku; `aliasesOf`/`namesOf`): Planer → Produkty → produkt → „Odpowiedniki”
+  (twaróg = ser biały). `findProduct` szuka też w odpowiednikach (dopisanie „ser biały” = Twaróg), podpowiedzi w Dodaj
+  i uwagi po zakupach też. Odpowiednik będący osobnym produktem → propozycja „Połącz w jeden” (`mergeProducts`: lista,
+  historia, plany sklepów przechodzą na produkt docelowy).
 - Sklepy produktu z planu = sklepy planu ∪ sklepy kategorii (ziemniaki: Biedronka + Warzywniak; mąka: Biedronka + Internet).
   Kategoria ma słowa wykluczające (`not`: mrożonki, krojone, suszone… to nie świeże warzywa). Zdrobnienie to inny produkt
   (pomidory ≠ pomidorki – `sameWord`).

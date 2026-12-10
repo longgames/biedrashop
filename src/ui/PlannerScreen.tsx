@@ -10,10 +10,12 @@ import {
   productName,
   storesSorted,
   findProduct,
+  aliasesOf,
+  namesOf,
   type ListData,
   type Section,
 } from '../model';
-import { ensureProduct, setLayout, setProduct, deleteProduct, addStore, deleteStore, reorderStores, setCategory } from '../ops';
+import { ensureProduct, setLayout, setProduct, deleteProduct, setAliases, mergeProducts, addStore, deleteStore, reorderStores, setCategory } from '../ops';
 import { readXlsx, readCsv, gridToSections, applyImport, type ImportSection, type Sheet as XSheet } from '../importer';
 import { ConfirmButton, Sheet, StoreToggles, storeColor, type Ctx } from './common';
 import { SharePanel } from './SharePanel';
@@ -445,7 +447,7 @@ function Products({ ctx }: { ctx: Ctx }) {
   const [edit, setEdit] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const list = Object.entries(d.products ?? {})
-    .filter(([, p]) => !q || norm(p.name).includes(norm(q)))
+    .filter(([, p]) => !q || namesOf(p).some((n) => norm(n).includes(norm(q))))
     .sort((a, b) => a[1].name.localeCompare(b[1].name, 'pl'));
   return (
     <div className="products">
@@ -458,7 +460,10 @@ function Products({ ctx }: { ctx: Ctx }) {
       <ul className="prod-list">
         {list.map(([pid, p]) => (
           <li key={pid} onClick={() => setEdit(pid)}>
-            <span className="grow">{p.name}</span>
+            <span className="grow">
+              {p.name}
+              {p.alias && <span className="muted small alias-list"> = {aliasesOf(p).join(', ')}</span>}
+            </span>
             <span className="muted small">{p.cat ? d.cats?.[p.cat]?.name : ''}</span>
             {csv(p.stores).map((s) => (
               <span key={s} className="store-dot" style={{ background: storeColor(s) }} title={d.stores?.[s]?.name} />
@@ -539,6 +544,7 @@ function ProductSheet({ ctx, pid, onClose: close, focusName }: { ctx: Ctx; pid: 
           onFocus={(e) => focusName && e.target.select()}
         />
       </label>
+      <AliasField ctx={ctx} pid={pid} />
       <div className="field">
         <span>Kupować w</span>
         <StoreToggles d={d} value={p.stores || guessStores(d, pid, p.name).join(',')} onChange={(v) => apply(setProduct(d, pid, { stores: v }))} />
@@ -566,6 +572,107 @@ function ProductSheet({ ctx, pid, onClose: close, focusName }: { ctx: Ctx; pid: 
         {bought ? ` · kupowany ${bought}×` : ''}
       </p>
     </Sheet>
+  );
+}
+
+/** Odpowiedniki produktu: „Twaróg” = „ser biały”, „twarożek”… */
+function AliasField({ ctx, pid }: { ctx: Ctx; pid: string }) {
+  const { d, apply } = ctx;
+  const p = d.products![pid];
+  const aliases = aliasesOf(p);
+  const [text, setText] = useState('');
+  const [conflict, setConflict] = useState<{ pid: string; name: string } | null>(null);
+  const add = () => {
+    const fresh: string[] = [];
+    let clash: { pid: string; name: string } | null = null;
+    for (const part of text.split(/[,;]/).map((x) => x.trim()).filter(Boolean)) {
+      const other = findProduct(d, part);
+      if (other === pid) {
+        ctx.toast(`„${part}” – ten produkt już tak się nazywa`);
+        continue;
+      }
+      if (other && !clash) {
+        clash = { pid: other, name: part };
+        continue;
+      }
+      fresh.push(part);
+    }
+    if (fresh.length) apply(setAliases(d, pid, [...aliases, ...fresh]));
+    setConflict(clash);
+    setText('');
+  };
+  const other = conflict ? d.products?.[conflict.pid] : undefined;
+  const otherInfo = conflict
+    ? [
+        Object.values(d.items ?? {}).some((it) => it.p === conflict.pid && !it.bought) ? 'jest na liście zakupów' : '',
+        storesSorted(d).some(([sid]) => layoutOf(d, sid).some((s) => s.items.includes(conflict.pid))) ? 'jest w planie sklepu' : '',
+      ].filter(Boolean)
+    : [];
+  return (
+    <div className="field">
+      <span>Odpowiedniki (inne nazwy tego samego)</span>
+      {aliases.length > 0 && (
+        <div className="chips">
+          {aliases.map((a) => (
+            <span key={a} className="chip alias-chip">
+              {a}
+              <button
+                type="button"
+                className="alias-x"
+                aria-label={`Usuń odpowiednik ${a}`}
+                onClick={() => apply(setAliases(d, pid, aliases.filter((x) => x !== a)))}
+              >
+                ✕
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="row">
+        <input
+          className="grow"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              add();
+            }
+          }}
+          placeholder={aliases.length ? 'Kolejna nazwa…' : 'np. ser biały'}
+          enterKeyHint="done"
+          autoComplete="off"
+        />
+        <button type="button" className="btn" disabled={!text.trim()} onClick={add}>
+          Dodaj
+        </button>
+      </div>
+      {conflict && other && (
+        <div className="alias-conflict">
+          <p>
+            „{other.name}” to osobny produkt{otherInfo.length ? ` (${otherInfo.join(', ')})` : ''}. Połączyć go z „{p.name}”? Zostanie jeden
+            produkt, a „{other.name}” stanie się jego odpowiednikiem.
+          </p>
+          <div className="row">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => {
+                apply(mergeProducts(d, pid, conflict.pid));
+                ctx.toast(`Połączono: ${p.name} = ${other.name}`);
+                setConflict(null);
+              }}
+            >
+              Połącz w jeden
+            </button>
+            <button type="button" className="btn" onClick={() => setConflict(null)}>
+              Anuluj
+            </button>
+          </div>
+        </div>
+      )}
+      <span className="muted small">Wpisanie odpowiednika w „Dodaj” doda ten produkt; uwagi po zakupach też go rozpoznają.</span>
+    </div>
   );
 }
 
