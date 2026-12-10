@@ -19,6 +19,8 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
   (4 alejki Biedronki), puste wiersze w kolumnie = odstęp między grupami na półce (`Section.gaps` – id produktów, przed którymi
   jest odstęp), ostatnia kolumna z nagłówkiem „Mięsny:” = Szubryt. Ten plik to domyślny plan każdej nowej listy:
   `src/defaults.ts` (`BIEDRONKA_PLAN`, `starterList`), przycisk „Przywróć domyślny plan Biedronki” w Planer → Import.
+- Planer → Plan sklepu: w każdej przerwie między grupami pasek „+” – produkt dopisany tam trafia na koniec grupy powyżej
+  (pole zostaje otwarte na kolejne); pod kolumną „+ produkt” (koniec ostatniej grupy) i „+ nowa grupa (z odstępem)”.
 - Sklepy produktu z planu = sklepy planu ∪ sklepy kategorii (ziemniaki: Biedronka + Warzywniak; mąka: Biedronka + Internet).
   Kategoria ma słowa wykluczające (`not`: mrożonki, krojone, suszone… to nie świeże warzywa). Zdrobnienie to inny produkt
   (pomidory ≠ pomidorki – `sameWord`).

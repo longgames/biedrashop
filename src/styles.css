@@ -338,3 +338,16 @@ blockquote { margin: 8px 0; padding-left: 10px; border-left: 3px solid var(--lin
 .check.gap { margin-top: 10px; }
 .paper-sec li.gap { margin-top: 7px; }
 .aisle-items li.gap { margin-top: 10px; }
+
+/* Planer: dodawanie w przerwie między grupami */
+.aisle-items li.ins { background: none; padding: 0; cursor: default; display: block; }
+.aisle-items li.ins + li.gap { margin-top: 0; }
+.ins-btn {
+  display: block; width: 100%; height: 14px; margin: 3px 0 2px; padding: 0; border: 0; border-radius: 7px;
+  background: transparent; color: transparent; font-size: .8rem; line-height: 14px; font-weight: 700;
+  border-top: 1px dashed var(--line);
+}
+.ins-btn:hover, .ins-btn:focus-visible { background: var(--accent-soft); color: var(--accent); border-top-color: transparent; }
+@media (hover: none) { .ins-btn { color: var(--accent); background: #f3f0e8; border-top: 0; } }
+.aisle-items li.ins .add-to-sec { margin: 6px 0; }
+.new-group { align-self: flex-start; }

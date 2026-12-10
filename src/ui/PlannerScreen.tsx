@@ -1,6 +1,6 @@
 // Tryb „Planer” (administracja): plan sklepu (alejki i kolejność), produkty, sklepy i kategorie,
 // import z pliku Excel, wspólna lista rodziny.
-import { useMemo, useState, type DragEvent } from 'react';
+import { Fragment, useMemo, useState, type DragEvent } from 'react';
 import {
   catsSorted,
   csv,
@@ -95,17 +95,24 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
     save([...clone(), { id: newId(6), name: `Alejka ${layout.length + 1}`, items: [] }]);
     setRenaming(layout.length);
   };
-  const addProduct = (sec: number, name: string) => {
+  const [ins, setIns] = useState<{ sec: number; at: number; newGroup?: boolean } | null>(null);
+
+  /** Nowy produkt w alejce: `at` = miejsce (domyślnie koniec), `newGroup` = z odstępem przed nim (nowa grupa). */
+  const addProduct = (sec: number, name: string, at?: number, newGroup?: boolean) => {
     const r = ensureProduct(d, name);
     const next = clone();
     if (next.some((s) => s.items.includes(r.pid))) {
       ctx.toast(`„${productName(d, r.pid) !== '?' ? productName(d, r.pid) : name}” już jest w planie tego sklepu`);
       return;
     }
-    next[sec].items.push(r.pid);
+    const target = next[sec];
+    const idx = at === undefined ? target.items.length : Math.max(0, Math.min(at, target.items.length));
+    target.items.splice(idx, 0, r.pid);
+    if (newGroup && target.items.length > 1) target.gaps = [...(target.gaps ?? []), r.pid];
     apply([...r.writes, ...setLayout(sid, next)]);
+    // pole zostaje otwarte – kolejny produkt trafi za ten (w tej samej grupie)
+    if (ins && ins.sec === sec) setIns({ sec, at: idx + 1 });
   };
-
   const onDrop = (e: DragEvent, to: { sec: number; idx: number }) => {
     e.preventDefault();
     e.stopPropagation();
@@ -279,6 +286,24 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
             </div>
             <ol className="aisle-items">
               {sec.items.map((pid, pi) => (
+                <Fragment key={pid}>
+                {pi > 0 && sec.gaps?.includes(pid) && (
+                  <li className="ins">
+                    {ins && ins.sec === si && !ins.newGroup && ins.at === pi ? (
+                      <AddToSection
+                        d={d}
+                        autoFocus
+                        placeholder={`+ produkt (po: ${productName(d, sec.items[pi - 1])})`}
+                        onAdd={(n) => addProduct(si, n, pi)}
+                        onCancel={() => setIns(null)}
+                      />
+                    ) : (
+                      <button className="ins-btn" onClick={() => setIns({ sec: si, at: pi })} title="Dodaj produkt na końcu grupy powyżej">
+                        +
+                      </button>
+                    )}
+                  </li>
+                )}
                 <li
                   key={pid}
                   draggable
@@ -291,9 +316,30 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
                 >
                   {productName(d, pid)}
                 </li>
+                </Fragment>
               ))}
             </ol>
-            <AddToSection d={d} onAdd={(n) => addProduct(si, n)} />
+            {ins && ins.sec === si && ins.newGroup ? (
+              <AddToSection
+                d={d}
+                autoFocus
+                placeholder="+ pierwszy produkt nowej grupy"
+                onAdd={(n) => {
+                  addProduct(si, n, undefined, true);
+                  setIns(null);
+                }}
+                onCancel={() => setIns(null)}
+              />
+            ) : (
+              <>
+                <AddToSection d={d} onAdd={(n) => addProduct(si, n)} />
+                {sec.items.length > 0 && (
+                  <button className="chip small new-group" onClick={() => setIns({ sec: si, at: sec.items.length, newGroup: true })}>
+                    + nowa grupa (z odstępem)
+                  </button>
+                )}
+              </>
+            )}
           </div>
         ))}
         <button className="aisle-col add-col" onClick={addSection}>
@@ -326,7 +372,19 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function AddToSection({ d, onAdd }: { d: ListData; onAdd: (name: string) => void }) {
+function AddToSection({
+  d,
+  onAdd,
+  placeholder = '+ produkt',
+  autoFocus,
+  onCancel,
+}: {
+  d: ListData;
+  onAdd: (name: string) => void;
+  placeholder?: string;
+  autoFocus?: boolean;
+  onCancel?: () => void;
+}) {
   const [v, setV] = useState('');
   const q = norm(v);
   const hints = q.length >= 2 ? Object.values(d.products ?? {}).filter((p) => norm(p.name).startsWith(q)).slice(0, 4) : [];
@@ -339,7 +397,14 @@ function AddToSection({ d, onAdd }: { d: ListData; onAdd: (name: string) => void
         setV('');
       }}
     >
-      <input value={v} onChange={(e) => setV(e.target.value)} placeholder="+ produkt" />
+      <input
+        value={v}
+        onChange={(e) => setV(e.target.value)}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+        onKeyDown={(e) => e.key === 'Escape' && onCancel && (e.stopPropagation(), onCancel())}
+        onBlur={() => !v.trim() && onCancel && setTimeout(onCancel, 150)}
+      />
       {hints.length > 0 && (
         <div className="hints">
           {hints.map((p) => (
