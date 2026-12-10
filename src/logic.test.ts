@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { starterList } from './defaults';
 import { emptyList, openItems, layoutOf, findProduct, type ListData } from './model';
 import { parseEntry, splitEntries, guessStores, guessCategory, suggestQty } from './guess';
 import { addEntry, buy, applyOutcome, unbuy, setAliases, mergeProducts } from './ops';
@@ -214,5 +215,21 @@ describe('odpowiedniki', () => {
     expect(openItems(d)).toHaveLength(1);
     expect(openItems(d)[0][1].stores.split(',').sort()).toEqual(['biedronka', 'szubryt']);
     expect(findProduct(d, 'serek wiejski')).toBe(tw);
+  });
+});
+
+describe('kolejność słów', () => {
+  it('„ser w kostce żołty” to ten sam produkt co „Ser żółty w kostce” z planu', () => {
+    let d = starterList();
+    const planned = findProduct(d, 'Ser żółty w kostce')!;
+    const before = Object.keys(d.products!).length;
+    expect(findProduct(d, 'ser w kostce żołty')).toBe(planned);
+    expect(findProduct(d, 'Żółty ser w kostce')).toBe(planned);
+    d = add(d, 'Ser w kostce żołty');
+    expect(Object.keys(d.products!).length).toBe(before);
+    expect(openItems(d)[0][1].p).toBe(planned);
+    // inne słowa albo inna liczba słów – nadal osobny produkt
+    expect(findProduct(d, 'ser w plastrach żółty')).toBeUndefined();
+    expect(findProduct(d, 'ser żółty')).not.toBe(planned);
   });
 });
