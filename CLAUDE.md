@@ -48,6 +48,9 @@ npm run build
 python3 scripts/build-artifact.py <scratchpad>   # podgląd jako Artifact (jeden plik HTML)
 ```
 
+Podgląd dla użytkownika (ten sam link przy każdej publikacji): https://claude.ai/artifact/TcAfNvmxchbo5oM34iGZUD
+(slug d7769761-ef05-499d-a9d2-4b5f007b07f2; w podglądzie drukowanie i wspólna baza nie działają – ograniczenia ramki).
+
 Weryfikacja wizualna: Playwright (Chromium preinstalowany), `devices['Pixel 7']` i okno 1280×800; zrzuty oglądać przed zgłoszeniem.
 
 ## Sposób pracy z użytkownikiem

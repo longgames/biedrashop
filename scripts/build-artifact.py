@@ -14,6 +14,6 @@ assert '</script' not in js.lower()
 js = js.replace('./icons/favicon-32.png', icon)
 open(out + '/zakupownik.html', 'w').write(
     '<!DOCTYPE html>\n<html lang="pl" translate="no"><head><meta charset="utf-8">'
-    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Zakupownik</title>\n'
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Zakupownik</title><meta name="claude:search" content="Zakupownik to wspólna lista zakupów rodziny po polsku. Dopisujesz brakujące produkty, aplikacja przypisuje je do sklepów, a lista do sklepu układa się w kolejności alejek do druku lub odhaczania w sklepie. Podobna do aplikacji z listą zakupów.">\n'
     f'<style>\n{css}\n</style></head><body>\n<div id="root"></div>\n<script type="module">\n{js}\n</script>\n</body></html>\n'
 )
