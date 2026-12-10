@@ -1,24 +1,10 @@
 /* Zakupownik – service worker (działanie offline).
- * Przy publikacji (workflow publikacji → tools/build-sw.mjs) VERSION
+ * Przy publikacji (vite build → plugin w vite.config.ts) VERSION
  * dostaje skrót wszystkich plików, a ASSETS ich pełną listę. Nowa wersja czeka,
  * aż użytkownik stuknie „Odśwież” – bez niespodziewanych przeładowań. */
-const VERSION = 'dev';
+const VERSION = '__VERSION__';
 const CACHE = `zakupownik-${VERSION}`;
-const ASSETS = [
-  './',
-  './index.html',
-  './style.css',
-  './js/layouts.js',
-  './js/tilesets.js',
-  './js/game.js',
-  './js/pwa.js',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/favicon-32.png',
-];
+const ASSETS = __ASSETS__;
 
 self.addEventListener('install', (event) => {
   // `cache: 'reload'` omija pamięć HTTP, żeby nowa wersja nie zapisała starych plików

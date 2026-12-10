@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#2f7d4f"/>
+  <!-- koszyk -->
+  <g fill="none" stroke="#f6f3ec" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 150h48l44 200h196l40-150H164"/>
+    <circle cx="214" cy="404" r="22" fill="#f6f3ec" stroke="none"/>
+    <circle cx="358" cy="404" r="22" fill="#f6f3ec" stroke="none"/>
+  </g>
+  <!-- ptaszek na liście -->
+  <path d="M236 268l40 38 80-86" fill="none" stroke="#f2c14e" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

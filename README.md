@@ -1,33 +1,17 @@
-# Zakupownik (biedrashop)
+# Zakupownik
 
-Otwórz: https://longgames.github.io/biedrashop/
+Wspólna lista zakupów rodziny – aplikacja na telefon i komputer (PWA, działa też bez internetu).
 
-Wspólna lista zakupów rodziny. Dopisujesz, czego brakuje, a aplikacja przypisuje produkty do sklepów.
-Lista do sklepu układa się w kolejności alejek, możesz ją wydrukować albo odhaczać w sklepie.
+- **Dodaj** (ekran startowy) – szybkie dopisywanie: „jajka”, „jajka 10”, „2 kg ziemniaki”, kilka naraz po przecinku.
+  Aplikacja sama zgaduje sklep (plan sklepu, kategoria, historia; domyślnie Biedronka) i podpowiada ilość z historii.
+- **Kup** – wydruk listy dla sklepu (w kolejności alejek), zakupy z telefonem (odhaczanie, całe alejki naraz),
+  uwagi po zakupach („nie było herbaty i jajek, a makaron tylko 2” → propozycja do zatwierdzenia).
+  Kupione w jednym sklepie znika z list pozostałych.
+- **Planer** – plan sklepu (alejki/grupy i kolejność produktów), produkty, sklepy i kategorie, import listy z Excela,
+  wspólna lista rodziny (link).
 
-## Wspólna lista rodziny
-
-Lista jest zapisywana w bazie Firebase Realtime Database (`zakupownik-1807a`, region europe-west1).
-Każda lista ma własny, długi i losowy link (`…#lista=…`). Kto ma link, widzi i zmienia tę listę.
-Link wyślesz domownikom w zakładce **Planer → Rodzina → Udostępnij link**.
-Bez internetu zmiany czekają w telefonie i wysyłają się po powrocie sieci.
-
-Reguły bazy są w pliku `database.rules.json`. Wklej je w konsoli Firebase:
-Realtime Database → Reguły → Opublikuj.
-
-## Aplikacja na telefon
-
-- **Android:** otwórz stronę w Chrome i stuknij „Zainstaluj” na banerze (albo ⋮ → Zainstaluj aplikację).
-- **iPhone:** otwórz stronę w Safari, stuknij Udostępnij, a potem „Do ekranu początkowego”.
-- **Komputer:** w Chrome lub Edge kliknij ikonę instalacji w pasku adresu.
-
-Aplikacja działa offline. Gdy pojawi się „Dostępna nowa wersja”, stuknij „Odśwież”: lista zostanie zachowana.
-
-## Struktura
-
-- `index.html` – aplikacja (zbudowana wersja)
-- `js/firebase.js` – połączenie z bazą (REST i strumień zdarzeń, bez biblioteki Firebase)
-- `database.rules.json` – reguły bazy
-- `manifest.webmanifest`, `sw.js`, `icons/` – PWA
-- `tools/` – skrypty: wersja service workera, ikony, dostosowanie `index.html`
-- `.github/workflows/pages.yml` – publikacja na GitHub Pages
+```bash
+npm install
+npm test
+npm run build
+```
