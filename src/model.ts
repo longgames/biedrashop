@@ -231,7 +231,22 @@ export function findProduct(d: ListData, name: string): string | undefined {
     return pw.length === w.length && matchAt(pw, w, 0) === w.length;
   };
   const loose = ps.find(([, p]) => same(p.name)) ?? ps.find(([, p]) => aliasesOf(p).some(same));
-  return loose?.[0];
+  if (loose) return loose[0];
+  // te same słowa w innej kolejności: „ser w kostce żółty” = „Ser żółty w kostce”
+  const anyOrder = (s: string) => sameWordsAnyOrder(words(s), w);
+  return (ps.find(([, p]) => anyOrder(p.name)) ?? ps.find(([, p]) => aliasesOf(p).some(anyOrder)))?.[0];
+}
+
+/** Czy dwie nazwy mają te same słowa (z odmianą), niezależnie od kolejności. */
+export function sameWordsAnyOrder(a: string[], b: string[]): boolean {
+  if (a.length !== b.length || a.length < 2) return false;
+  const left = [...b];
+  for (const x of a) {
+    const i = left.findIndex((y) => sameWord(x, y));
+    if (i < 0) return false;
+    left.splice(i, 1);
+  }
+  return true;
 }
 
 /** Odpowiedniki produktu (inne nazwy). */

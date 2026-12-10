@@ -30,7 +30,8 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
   historia, plany sklepów przechodzą na produkt docelowy).
 - Sklepy produktu z planu = sklepy planu ∪ sklepy kategorii (ziemniaki: Biedronka + Warzywniak; mąka: Biedronka + Internet).
   Kategoria ma słowa wykluczające (`not`: mrożonki, krojone, suszone… to nie świeże warzywa). Zdrobnienie to inny produkt
-  (pomidory ≠ pomidorki – `sameWord`).
+  (pomidory ≠ pomidorki – `sameWord`). Kolejność słów bez znaczenia przy rozpoznawaniu produktu
+  („ser w kostce żółty” = „Ser żółty w kostce” – `sameWordsAnyOrder` w `findProduct`).
 - Kup: (1) najważniejsze – wybór sklepu i wydruk; (2) zakupy z telefonem – odhaczanie, filtr „pokaż tylko: Lodówka”, „✓ wszystkie”
   w alejce, ½ = kupione częściowo; (3) uwagi po zakupach – tekst → propozycja (wszystko kupione poza wymienionymi braki,
   „makaron tylko 2” = kupione 2, reszta zostaje), użytkownik akceptuje lub poprawia; „Kupione + uwagi” = cała lista kupiona.
