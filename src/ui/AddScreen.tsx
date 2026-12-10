@@ -10,6 +10,21 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
   const [text, setText] = useState('');
   const [filter, setFilter] = useState<string>('');
   const [edit, setEdit] = useState<string | null>(null);
+  const [order, setOrderState] = useState<'added' | 'alpha'>(() => {
+    try {
+      return localStorage.getItem('zakupownik-add-order') === 'alpha' ? 'alpha' : 'added';
+    } catch {
+      return 'added';
+    }
+  });
+  const setOrder = (o: 'added' | 'alpha') => {
+    setOrderState(o);
+    try {
+      localStorage.setItem('zakupownik-add-order', o);
+    } catch {
+      /* trudno */
+    }
+  };
   const input = useRef<HTMLInputElement>(null);
 
   const items = openItems(d);
@@ -146,6 +161,14 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
 
       <div className="list-head">
         <h2>Do kupienia ({items.length})</h2>
+        <div className="seg mini" role="group" aria-label="Kolejność listy">
+          <button className={order === 'added' ? 'on' : ''} onClick={() => setOrder('added')} title="Najnowsze na górze">
+            Kolejność dodania
+          </button>
+          <button className={order === 'alpha' ? 'on' : ''} onClick={() => setOrder('alpha')} title="Alfabetycznie">
+            A–Z
+          </button>
+        </div>
       </div>
       <div className="chips filters">
         <button className={'chip' + (!filter ? ' on' : '')} onClick={() => setFilter('')}>
@@ -167,7 +190,10 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
         <p className="empty">{items.length ? 'Nic dla tego sklepu.' : 'Lista jest pusta – wpisz, czego brakuje.'}</p>
       ) : (
         <ul className="items">
-          {[...shown].reverse().map(([iid, it]) => (
+          {(order === 'alpha'
+            ? [...shown].sort((a, b) => productName(d, a[1].p).localeCompare(productName(d, b[1].p), 'pl'))
+            : [...shown].reverse()
+          ).map(([iid, it]) => (
             <li key={iid} className="item" onClick={() => setEdit(iid)}>
               <span className="item-name">{productName(d, it.p)}</span>
               {it.qty !== undefined && <span className="qty-pill">{fmtQty(it.qty, it.unit)}</span>}
