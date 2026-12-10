@@ -1,7 +1,8 @@
 // Wspólna lista rodziny: dane w localStorage (działa bez internetu) + Firebase `lists/<id>`.
 // Zapisy trafiają najpierw lokalnie (od razu widać), potem do kolejki wysyłanej do bazy.
 // Z bazy przychodzi całe drzewo listy; niewysłane jeszcze zapisy nakładamy na nie z wierzchu.
-import { emptyList, newId, type ListData } from '../model';
+import { newId, type ListData } from '../model';
+import { starterList as emptyList } from '../defaults';
 import { setAt, type LinkState, type Transport } from './transport';
 import type { Write } from '../ops';
 

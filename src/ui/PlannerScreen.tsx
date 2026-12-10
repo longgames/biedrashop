@@ -17,6 +17,7 @@ import { ensureProduct, setLayout, setProduct, deleteProduct, addStore, deleteSt
 import { readXlsx, readCsv, gridToSections, applyImport, type ImportSection, type Sheet as XSheet } from '../importer';
 import { ConfirmButton, Sheet, StoreToggles, storeColor, type Ctx } from './common';
 import { SharePanel } from './SharePanel';
+import { BIEDRONKA_PLAN } from '../defaults';
 
 type Tab = 'layout' | 'products' | 'stores' | 'import' | 'share';
 
@@ -78,7 +79,7 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
   const [drag, setDrag] = useState<{ sec: number; idx: number } | null>(null);
   const [renaming, setRenaming] = useState<number | null>(null);
   const save = (next: Section[]) => apply(setLayout(sid, next));
-  const clone = () => layout.map((s) => ({ ...s, items: [...s.items] }));
+  const clone = () => layout.map((s) => ({ ...s, items: [...s.items], ...(s.gaps ? { gaps: [...s.gaps] } : {}) }));
 
   const move = (from: { sec: number; idx: number }, to: { sec: number; idx: number }) => {
     const next = clone();
@@ -164,6 +165,24 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
               </option>
             ))}
           </select>
+          <button
+            className="btn"
+            disabled={s.idx === 0}
+            title="Odstęp przed produktem – nowa grupa na półce"
+            onClick={() => {
+              const next = clone();
+              const sec = next[s.sec];
+              const pid = sec.items[s.idx];
+              const g = new Set(sec.gaps ?? []);
+              if (g.has(pid)) g.delete(pid);
+              else g.add(pid);
+              sec.gaps = [...g];
+              if (!sec.gaps.length) delete sec.gaps;
+              save(next);
+            }}
+          >
+            {layout[s.sec].gaps?.includes(layout[s.sec].items[s.idx]) ? 'Usuń odstęp' : 'Odstęp przed'}
+          </button>
           <button
             className="btn danger"
             onClick={() => {
@@ -267,7 +286,7 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
                   onDragEnd={() => setDrag(null)}
                   onDragOver={(e) => drag && e.preventDefault()}
                   onDrop={(e) => onDrop(e, { sec: si, idx: pi })}
-                  className={s && s.sec === si && s.idx === pi ? 'sel' : ''}
+                  className={(s && s.sec === si && s.idx === pi ? 'sel' : '') + (pi > 0 && sec.gaps?.includes(pid) ? ' gap' : '')}
                   onClick={() => setSel(s && s.sec === si && s.idx === pi ? null : { sec: si, idx: pi })}
                 >
                   {productName(d, pid)}
@@ -565,6 +584,10 @@ function CategorySheet({ ctx, cid, onClose }: { ctx: Ctx; cid: string; onClose: 
         <span>Słowa rozpoznające (początki słów, po przecinku)</span>
         <textarea rows={4} defaultValue={c.words} onBlur={(e) => set({ words: e.target.value })} />
       </label>
+      <label className="field">
+        <span>Słowa wykluczające (np. mrożon – mrożonki nie należą do tej kategorii)</span>
+        <input defaultValue={c.not ?? ''} onBlur={(e) => set({ not: e.target.value || undefined })} />
+      </label>
     </Sheet>
   );
 }
@@ -615,6 +638,28 @@ function ImportPanel({ ctx, done }: { ctx: Ctx; done: () => void }) {
         Wczytaj listę wzorcową z pliku Excel (.xlsx) lub CSV. Kolumny parami: <b>nazwa produktu + ilość</b>. Każda para kolumn to jedna
         alejka – kolejność kolumn to kolejność alejek w sklepie.
       </p>
+      <div className="row wrap restore">
+        <ConfirmButton
+          className="btn"
+          label="Przywróć domyślny plan Biedronki"
+          confirm="Zastąpić plan Biedronki i Szubrytu?"
+          onConfirm={() => {
+            const plan = BIEDRONKA_PLAN.map((x) => ({ ...x, products: x.products.map((p) => ({ ...p })) }));
+            apply(
+              applyImport(d, {
+                store: 'biedronka',
+                sections: plan,
+                sectionStore: plan.map((x) => (/mięs/i.test(x.name) && d.stores?.szubryt ? 'szubryt' : 'biedronka')),
+                replace: true,
+                addQty: false,
+              }),
+            );
+            toast('Wczytano domyślny plan Biedronki (plik Zakupy_Biedronka.xlsx)');
+            done();
+          }}
+        />
+        <span className="muted small">z pliku Zakupy_Biedronka.xlsx</span>
+      </div>
       <label className="btn primary file-btn">
         Wybierz plik…
         <input type="file" accept=".xlsx,.xlsm,.xls,.csv,.txt" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
@@ -684,7 +729,7 @@ function ImportPanel({ ctx, done }: { ctx: Ctx; done: () => void }) {
           </div>
           <label className="toggle">
             <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
-            Zastąp obecny plan sklepu (inaczej alejki dojdą na końcu)
+            Zastąp obecny plan sklepów (inaczej alejki dojdą na końcu)
           </label>
           {qtyCount > 0 && (
             <label className="toggle">

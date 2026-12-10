@@ -116,7 +116,8 @@ export function readCsv(text: string): Grid {
 
 export interface ImportSection {
   name: string;
-  products: { name: string; qty?: number }[];
+  /** `gap` = przed produktem była pusta komórka (nowa grupa na półce) */
+  products: { name: string; qty?: number; gap?: true }[];
 }
 
 const isQty = (s: string) => !s || parseNumber(s.replace(/\s*(szt|kg|g|l|op)\.?$/i, '')) !== undefined || /^[-x✓✔v+]$/i.test(s);
@@ -145,20 +146,28 @@ export function gridToSections(grid: Grid): ImportSection[] {
     const first = names.findIndex(Boolean);
     if (first >= 0) {
       const looksHeader =
+        /:\s*$/.test(names[first]) ||
         /^(alejka|regał|regal|dział|dzial|półka|polka|lodówka|lodowka|mrożonki|mrozonki|pieczywo|nabiał|nabial|mięso|mieso|chemia|kosmetyki|napoje|słodycze|slodycze|owoce|warzywa|kasa)\b/i.test(names[first]) ||
         (qtyCol[first] && !isQty(qtyCol[first])) ||
         (names[first] === names[first].toUpperCase() && /[A-ZĄĆĘŁŃÓŚŹŻ]{3}/.test(names[first]));
       if (looksHeader) {
-        header = names[first];
+        header = names[first].replace(/:\s*$/, '').trim();
         start = first + 1;
       }
     }
     const products: ImportSection['products'] = [];
+    let gap = false;
     for (let r = start; r < names.length; r++) {
       const n = names[r];
-      if (!n || isQty(n)) continue;
+      if (!n || isQty(n)) {
+        if (products.length) gap = true;
+        continue;
+      }
       const q = qtyCol[r] ? parseNumber(qtyCol[r].replace(/\s*(szt|kg|g|l|op)\.?$/i, '')) : undefined;
-      products.push(q !== undefined && q > 0 ? { name: n, qty: q } : { name: n });
+      const p: ImportSection['products'][number] = q !== undefined && q > 0 ? { name: n, qty: q } : { name: n };
+      if (gap) p.gap = true;
+      gap = false;
+      products.push(p);
     }
     if (products.length) sections.push({ name: header || `Alejka ${sections.length + 1}`, products });
     if (qtyCol.length) c++; // kolumna ilości już zużyta
@@ -188,13 +197,17 @@ export function applyImport(d: ListData, plan: ImportPlan, now = Date.now()): Wr
   plan.sections.forEach((sec, i) => {
     const sid = plan.sectionStore[i] ?? plan.store;
     const ids: string[] = [];
+    const gaps: string[] = [];
     for (const p of sec.products) {
       const r = ensureProduct(work, p.name, now);
       for (const x of r.writes) {
         w.push(x);
         work.products![r.pid] = x.value as never;
       }
-      if (!ids.includes(r.pid)) ids.push(r.pid);
+      if (!ids.includes(r.pid)) {
+        if (p.gap && ids.length) gaps.push(r.pid);
+        ids.push(r.pid);
+      }
       // produkt z alejki innego sklepu (np. mięso → szubryt) zapamiętuje swój sklep
       if (sid !== plan.store) {
         const cur = csv(work.products![r.pid]?.stores);
@@ -207,12 +220,12 @@ export function applyImport(d: ListData, plan: ImportPlan, now = Date.now()): Wr
       }
     }
     const list = byStore.get(sid) ?? [];
-    list.push({ id: newId(6), name: sec.name, items: ids });
+    list.push({ id: newId(6), name: sec.name, items: ids, ...(gaps.length ? { gaps } : {}) });
     byStore.set(sid, list);
   });
   for (const [sid, secs] of byStore) {
     const old = layoutOf(d, sid);
-    const next = plan.replace && sid === plan.store ? secs : [...old, ...secs];
+    const next = plan.replace ? secs : [...old, ...secs];
     w.push(...setLayout(sid, next));
   }
   return w;

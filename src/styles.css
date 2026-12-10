@@ -333,3 +333,8 @@ blockquote { margin: 8px 0; padding-left: 10px; border-left: 3px solid var(--lin
   .paper { border: 0; box-shadow: none; padding: 0; }
   .paper-cols { column-width: 45mm; }
 }
+
+/* odstęp między grupami na półce (puste wiersze w pliku) */
+.check.gap { margin-top: 10px; }
+.paper-sec li.gap { margin-top: 7px; }
+.aisle-items li.gap { margin-top: 10px; }

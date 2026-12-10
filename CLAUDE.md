@@ -15,8 +15,13 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
   → kategoria → historia → Biedronka.
 - Plan sklepu = alejki/grupy w kolejności przejścia (kolumny w pliku Excel), w alejce produkty w kolejności.
   Grupy mogą nazywać się dowolnie („Lodówka”, „Pieczywo”, „Alejka 2”). Sklep bez planu: kolejność dodania albo A→Z.
-- Plik Excel użytkownika: kolumny parami „nazwa produktu + pusta kolumna na ilość”; para = alejka. Ostatnia kolumna to mięso
-  (zwykle Szubryt – import proponuje to sam). Plik od użytkownika = domyślna lista Biedronki.
+- Plik Excel użytkownika (`Zakupy_Biedronka.xlsx`): kolumny parami „nazwa produktu + pusta kolumna na ilość”; para = alejka
+  (4 alejki Biedronki), puste wiersze w kolumnie = odstęp między grupami na półce (`Section.gaps` – id produktów, przed którymi
+  jest odstęp), ostatnia kolumna z nagłówkiem „Mięsny:” = Szubryt. Ten plik to domyślny plan każdej nowej listy:
+  `src/defaults.ts` (`BIEDRONKA_PLAN`, `starterList`), przycisk „Przywróć domyślny plan Biedronki” w Planer → Import.
+- Sklepy produktu z planu = sklepy planu ∪ sklepy kategorii (ziemniaki: Biedronka + Warzywniak; mąka: Biedronka + Internet).
+  Kategoria ma słowa wykluczające (`not`: mrożonki, krojone, suszone… to nie świeże warzywa). Zdrobnienie to inny produkt
+  (pomidory ≠ pomidorki – `sameWord`).
 - Kup: (1) najważniejsze – wybór sklepu i wydruk; (2) zakupy z telefonem – odhaczanie, filtr „pokaż tylko: Lodówka”, „✓ wszystkie”
   w alejce, ½ = kupione częściowo; (3) uwagi po zakupach – tekst → propozycja (wszystko kupione poza wymienionymi braki,
   „makaron tylko 2” = kupione 2, reszta zostaje), użytkownik akceptuje lub poprawia; „Kupione + uwagi” = cała lista kupiona.

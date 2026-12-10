@@ -165,11 +165,17 @@ export function guessCategory(d: ListData, name: string): string | undefined {
   const ws = words(name);
   let best: { id: string; len: number } | undefined;
   for (const [id, c] of Object.entries(d.cats ?? {})) {
+    const nots = csv(c.not).map(norm).filter(Boolean);
+    if (nots.some((n) => ws.some((w) => w.startsWith(n)))) continue;
     for (const kw of csv(c.words)) {
       const k = norm(kw);
       if (!k) continue;
       for (const w of ws) {
-        if (w.startsWith(k) && w.length - k.length <= 3 && (!best || k.length > best.len)) best = { id, len: k.length };
+        const extra = w.length - k.length;
+        if (!w.startsWith(k) || extra > (k.length <= 3 ? 1 : 3)) continue;
+        // przymiotniki: „sok pomarańczowy”, „herbata owocowa” to nie owoce
+        if (extra > 0 && /(owy|owa|owe|owych|owej|owym|owo)$/.test(w)) continue;
+        if (!best || k.length > best.len) best = { id, len: k.length };
       }
     }
   }
@@ -183,16 +189,13 @@ export function guessStores(d: ListData, pid: string | undefined, name: string):
   // 1. przypisane w planerze / zapamiętane
   const own = valid(csv(p?.stores));
   if (own.length) return own;
-  // 2. produkt jest w układzie sklepu
-  if (pid) {
-    const inLayout = storesSorted(d)
-      .map(([id]) => id)
-      .filter((s) => layoutOf(d, s).some((sec) => sec.items.includes(pid)));
-    if (inLayout.length) return inLayout;
-  }
-  // 3. kategoria
+  // 2. plan sklepu + kategoria razem (ziemniaki w planie Biedronki → Biedronka + Warzywniak)
+  const order = storesSorted(d).map(([id]) => id);
+  const inLayout = pid ? order.filter((s) => layoutOf(d, s).some((sec) => sec.items.includes(pid))) : [];
   const cat = p?.cat ?? guessCategory(d, name);
   const byCat = valid(csv(cat ? d.cats?.[cat]?.stores : undefined));
+  if (inLayout.length) return order.filter((s) => inLayout.includes(s) || byCat.includes(s));
+  // 3. kategoria
   if (byCat.length) return byCat;
   // 4. gdzie ostatnio kupowany
   if (pid) {

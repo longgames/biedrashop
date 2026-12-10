@@ -163,3 +163,27 @@ describe('synchronizacja', () => {
     expect(openItems(a.data!)).toHaveLength(1);
   });
 });
+
+describe('domyślny plan Biedronki (plik użytkownika)', () => {
+  it('alejki, odstępy, mięsny w Szubrycie, zgadywanie sklepów', async () => {
+    const { starterList } = await import('./defaults');
+    const d = starterList();
+    const b = layoutOf(d, 'biedronka');
+    expect(b.map((s) => s.name)).toEqual(['Alejka 1', 'Alejka 2', 'Alejka 3', 'Alejka 4']);
+    expect(b.map((s) => s.items.length)).toEqual([29, 29, 24, 22]);
+    expect(b[0].gaps).toHaveLength(3);
+    expect(layoutOf(d, 'szubryt').map((s) => s.name)).toEqual(['Mięsny']);
+    const pid = (n: string) => Object.entries(d.products!).find(([, p]) => p.name === n)![0];
+    expect(guessStores(d, pid('Ziemniaki'), 'ziemniaki')).toEqual(['biedronka', 'warzywniak']);
+    expect(guessStores(d, pid('Schab'), 'schab')).toEqual(['szubryt']);
+    expect(guessStores(d, pid('Mąka pszenna'), 'mąka pszenna')).toEqual(['biedronka', 'internet']);
+    expect(guessStores(d, pid('Ryż'), 'ryż')).toEqual(['biedronka']);
+    expect(guessStores(d, pid('Owocowa'), 'owocowa')).toEqual(['biedronka']);
+    expect(guessStores(d, pid('Sok pomarańczowy'), 'sok')).toEqual(['biedronka']);
+    expect(guessCategory(d, 'porcje rosołowe')).toBeUndefined();
+    expect(Object.keys(d.products!)).toHaveLength(110);
+    // „jajka” wpisane w Dodaj trafia na istniejący produkt z planu
+    const r = addEntry(d, parseEntry(d, 'jajka 10'))!;
+    expect(r.writes.some((w) => w.path.startsWith('products/'))).toBe(false);
+  });
+});

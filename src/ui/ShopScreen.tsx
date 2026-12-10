@@ -104,7 +104,7 @@ function InStore({ ctx, store }: { ctx: Ctx; store: string }) {
           </button>
           {secs.map((s) => (
             <button key={s.id} className={'chip' + (only === s.id ? ' on' : '')} onClick={() => setOnly(only === s.id ? null : s.id)}>
-              {s.name} {s.rows.filter((r) => !r.bought).length || '✓'}
+              {s.name} · {s.rows.filter((r) => !r.bought).length || '✓'}
             </button>
           ))}
         </div>
@@ -134,7 +134,7 @@ function InStore({ ctx, store }: { ctx: Ctx; store: string }) {
             {!isCol && (
               <ul className="check-list">
                 {s.rows.map((r) => (
-                  <li key={r.iid} className={'check' + (r.bought ? ' done' : '')}>
+                  <li key={r.iid} className={'check' + (r.bought ? ' done' : '') + (r.gap ? ' gap' : '')}>
                     <button className="check-main" onClick={() => toggle(r)}>
                       <span className="box">{r.bought ? '✓' : ''}</span>
                       <span className="check-name">
@@ -218,7 +218,7 @@ function PrintView({ ctx, store }: { ctx: Ctx; store: string }) {
                 <h3>{s.name}</h3>
                 <ul>
                   {s.rows.map((r) => (
-                    <li key={r.iid}>
+                    <li key={r.iid} className={r.gap ? 'gap' : ''}>
                       <span className="pbox" />
                       <span className="pname">
                         {r.name}
@@ -235,7 +235,7 @@ function PrintView({ ctx, store }: { ctx: Ctx; store: string }) {
               <h3>{s.name}</h3>
               <ul>
                 {s.rows.map((r) => (
-                  <li key={r.pid} className={r.item ? 'need' : ''}>
+                  <li key={r.pid} className={(r.item ? 'need' : '') + (r.gap ? ' gap' : '')}>
                     <span className="pname">{r.name}</span>
                     <span className="pqty line">{r.item ? fmtQty(r.item.qty, r.item.unit) || '✓' : ''}</span>
                   </li>

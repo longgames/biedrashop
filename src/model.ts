@@ -26,6 +26,8 @@ export interface Section {
   name: string;
   /** produkty w kolejności (id produktów) */
   items: string[];
+  /** produkty, od których zaczyna się nowa grupa na półce (puste wiersze w pliku) – odstęp przed nimi */
+  gaps?: string[];
 }
 
 export interface Item {
@@ -61,6 +63,8 @@ export interface Category {
   stores: string;
   /** słowa kluczowe (początki słów, po przecinku; słowo nazwy może mieć najwyżej 3 litery więcej) */
   words: string;
+  /** słowa wykluczające (po przecinku): „mrożon” – mrożonki to nie świeże warzywa */
+  not?: string;
   order: number;
 }
 
@@ -90,12 +94,13 @@ export const DEFAULT_CATS: Record<string, Category> = {
     name: 'Warzywa i owoce',
     stores: 'biedronka,warzywniak',
     order: 0,
+    not: 'mrożon,mrozon,krojon,suszon,konserw,puszk,passat,sok,dżem,dzem,mix,chips,przecier,koncentrat',
     words:
       'warzyw,owoc,ziemniak,ziemniacz,kartofl,marchew,marchw,cebul,czosn,pomidor,ogór,ogor,papryk,sałat,salat,kapust,' +
       'brokuł,brokul,kalafior,cukini,bakłażan,dyni,dynia,por,pory,seler,pietruszk,koperek,koper,szczypior,rzodkiew,burak,' +
       'buraczk,szpinak,rukol,fasolk,kalarep,jabłk,jablk,jabłek,gruszk,gruszek,banan,cytryn,limonk,pomarańcz,' +
-      'mandaryn,grejpfrut,kiwi,winogron,truskaw,malin,borówk,jagod,śliw,sliw,brzoskwin,nektaryn,morel,arbuz,melon,ananas,' +
-      'awokado,mango,granat,pieczark,grzyb,natk,imbir,rzodkiewk,szparag,botwin',
+      'mandaryn,grejpfrut,kiwi,winogron,truskaw,malin,borówk,jagod,śliw,sliw,brzoskwin,nektaryn,morel,arbuz,melon,' +
+      'awokado,mango,pieczark,grzyb,natk,imbir,rzodkiewk,szparag,botwin',
   },
   mieso: {
     name: 'Mięso i wędliny',
@@ -178,7 +183,9 @@ export function sameWord(a: string, b: string): boolean {
   const max = Math.max(a.length, b.length);
   if (min < 3) return false;
   const l = prefixLen(a, b);
-  return l >= 3 && l >= max - 3 && l >= min - 2;
+  if (!(l >= 3 && l >= max - 3 && l >= min - 2)) return false;
+  // zdrobnienie to inny produkt: pomidory ≠ pomidorki (ale jajka = jajek, pomidorki = pomidorków)
+  return a.slice(l).includes('k') === b.slice(l).includes('k');
 }
 
 /** Wszystkie słowa nazwy występują po kolei w `tokens` od pozycji `at`. Zwraca liczbę zjedzonych słów lub 0. */
