@@ -1,0 +1,17 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "lists": {
+      "$list": {
+        ".read": "$list.length >= 20 && $list.length <= 40",
+        ".write": "$list.length >= 20 && $list.length <= 40",
+        "stores": { "$id": { ".validate": "!newData.exists() || newData.hasChildren(['name'])" } },
+        "products": { "$id": { ".validate": "!newData.exists() || (newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 80)" } },
+        "items": { "$id": { ".validate": "!newData.exists() || newData.child('p').isString()" } },
+        "layouts": { "$id": { ".validate": "newData.isString() && newData.val().length < 60000" } },
+        "notes": { "$id": { ".validate": "!newData.exists() || (newData.child('text').isString() && newData.child('text').val().length <= 2000)" } }
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Zakupownik – wspólna lista zakupów rodziny: dopisz, co trzeba, kup w kolejności alejek, wydrukuj.">
+  <meta name="theme-color" content="#2f7d4f">
+  <title>Zakupownik</title>
+  <meta name="application-name" content="Zakupownik">
+  <meta name="apple-mobile-web-app-title" content="Zakupownik">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+</head>
+<body>
+  <div id="root"></div>
+
+  <div class="app-banner" id="install-banner" hidden>
+    <img src="./icons/icon-192.png" alt="" width="40" height="40">
+    <div class="app-banner-text">
+      <strong data-en="Zainstaluj Zakupownik" data-pl="Zainstaluj Zakupownik">Zainstaluj Zakupownik</strong>
+      <span class="only-prompt" data-en="Ikona na ekranie głównym, działa też bez internetu." data-pl="Ikona na ekranie głównym, działa też bez internetu."></span>
+      <span class="only-ios"
+        data-en="Stuknij <b>Udostępnij</b> <svg class='share-ico' viewBox='0 0 24 24' aria-hidden='true'><path d='M12 3v12'/><path d='m8 7 4-4 4 4'/><path d='M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/></svg>, potem <b>Do ekranu początkowego</b>."
+        data-pl="Stuknij <b>Udostępnij</b> <svg class='share-ico' viewBox='0 0 24 24' aria-hidden='true'><path d='M12 3v12'/><path d='m8 7 4-4 4 4'/><path d='M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/></svg>, potem <b>Do ekranu początkowego</b>."></span>
+    </div>
+    <button class="btn primary only-prompt" id="btn-install" data-en="Zainstaluj" data-pl="Zainstaluj">Zainstaluj</button>
+    <button class="banner-close" id="btn-install-close" aria-label="Zamknij">✕</button>
+  </div>
+  <div class="app-banner" id="update-banner" role="alert" hidden>
+    <div class="app-banner-text">
+      <strong data-en="Dostępna nowa wersja" data-pl="Dostępna nowa wersja">Dostępna nowa wersja</strong>
+      <span data-en="Lista zakupów zostanie zachowana." data-pl="Lista zakupów zostanie zachowana.">Lista zakupów zostanie zachowana.</span>
+    </div>
+    <button class="btn primary" id="btn-update" data-en="Odśwież" data-pl="Odśwież">Odśwież</button>
+    <button class="btn" id="btn-update-later" data-en="Później" data-pl="Później">Później</button>
+  </div>
+
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

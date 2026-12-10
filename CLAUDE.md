@@ -1,0 +1,57 @@
+# Zakupownik – notatki dla Claude
+
+Wspólna lista zakupów rodziny, PWA na telefon i komputer. Rozmowy z użytkownikiem po polsku, aplikacja tylko po polsku.
+Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): React + TypeScript + Vite, PWA
+(service worker z wersją liczoną z plików, baner „Zainstaluj”/„Dostępna nowa wersja”), Firebase przez REST bez SDK.
+
+## Najważniejsze ustalenia (nie łamać)
+
+- Trzy tryby: **Dodaj** (domyślny, ekran startowy), **Kup**, **Planer** (tryb administratora).
+- Dodawanie ma być maksymalnie szybkie: jedno pole, Enter, kilka produktów po przecinku. Sama nazwa („jajka”) = „trzeba kupić”,
+  ilość opcjonalna (podpowiedź „zwykle N” z historii).
+- Domyślne sklepy: Biedronka, Szubryt, Warzywniak, Internet. Gdy nic nie wiadomo – Biedronka.
+  Domyślne kategorie: warzywa i owoce → Biedronka + Warzywniak; mięso i wędliny → Szubryt; mąka, płatki owsiane → Internet + Biedronka.
+  Kolejność zgadywania sklepu (`guessStores` w `guess.ts`): sklepy przy produkcie (planer / ostatni ręczny wybór) → plan sklepu
+  → kategoria → historia → Biedronka.
+- Plan sklepu = alejki/grupy w kolejności przejścia (kolumny w pliku Excel), w alejce produkty w kolejności.
+  Grupy mogą nazywać się dowolnie („Lodówka”, „Pieczywo”, „Alejka 2”). Sklep bez planu: kolejność dodania albo A→Z.
+- Plik Excel użytkownika: kolumny parami „nazwa produktu + pusta kolumna na ilość”; para = alejka. Ostatnia kolumna to mięso
+  (zwykle Szubryt – import proponuje to sam). Plik od użytkownika = domyślna lista Biedronki.
+- Kup: (1) najważniejsze – wybór sklepu i wydruk; (2) zakupy z telefonem – odhaczanie, filtr „pokaż tylko: Lodówka”, „✓ wszystkie”
+  w alejce, ½ = kupione częściowo; (3) uwagi po zakupach – tekst → propozycja (wszystko kupione poza wymienionymi braki,
+  „makaron tylko 2” = kupione 2, reszta zostaje), użytkownik akceptuje lub poprawia; „Kupione + uwagi” = cała lista kupiona.
+- Pozycja przypisana do kilku sklepów i kupiona w jednym znika z list pozostałych (jedna pozycja, pole `bought`).
+- Wspólna lista: cała rodzina, link `#lista=<id>` jak pokój w grze, bez logowania. Adres zawsze zawiera link listy
+  (iPhone instaluje aplikację z bieżącego adresu z osobną pamięcią).
+
+## Architektura
+
+- `src/model.ts` – typy (`ListData`: stores, cats, products, layouts, items, hist, notes), domyślne sklepy/kategorie,
+  `norm`/`words`/`sameWord` (dopasowanie polskiej odmiany: herbata/herbaty, jajka/jajek; mąka ≠ makaron).
+- `src/guess.ts` – rozbiór wpisu (`parseEntry`: ilość, jednostka, sklep „@internet”/„w szubrycie”), kategoria, sklep, ilość z historii.
+- `src/notes.ts` – `parseNotes`: uwagi po zakupach → wynik dla każdej pozycji (bought/missing/partial).
+- `src/ops.ts` – wszystkie zmiany danych jako lista zapisów `{path, value}` (względem `lists/<id>`).
+- `src/shopview.ts` – lista sklepu ułożona wg planu (`storeView`), pełny arkusz do wydruku (`fullSheet`).
+- `src/importer.ts` – .xlsx (fflate + własny odczyt XML) i CSV → alejki (`gridToSections`) → zapisy (`applyImport`).
+- `src/sync/` – `list.ts` (`ListStore`: localStorage + kolejka zapisów + strumień z Firebase), `firebase.ts`/`transport.ts`
+  (z Dominionka), `config.ts` (`LIST_DB` – adres bazy; pusty = tylko to urządzenie).
+- `src/ui/` – `App.tsx` (zakładki: dół na telefonie, góra na komputerze ≥900 px), `AddScreen.tsx`, `ShopScreen.tsx`,
+  `PlannerScreen.tsx`, `SharePanel.tsx`, `common.tsx` (okienka z Esc, `ConfirmButton`, kolory sklepów).
+- Firebase: `firebase/database.rules.json` (zmiany reguł trzeba opublikować w konsoli Firebase).
+
+## Polecenia
+
+```bash
+npm install
+npm test
+npm run build
+python3 scripts/build-artifact.py <scratchpad>   # podgląd jako Artifact (jeden plik HTML)
+```
+
+Weryfikacja wizualna: Playwright (Chromium preinstalowany), `devices['Pixel 7']` i okno 1280×800; zrzuty oglądać przed zgłoszeniem.
+
+## Sposób pracy z użytkownikiem
+
+- Gałąź robocza, PR do `main` dopiero na prośbę („Rób PR”); po scaleniu GitHub Actions publikuje na GitHub Pages.
+- Po każdej zmianie: testy, build, podgląd Artifact, commit + push na gałąź.
+- Commity i PR po polsku.

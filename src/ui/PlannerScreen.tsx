@@ -1,0 +1,711 @@
+// Tryb „Planer” (administracja): plan sklepu (alejki i kolejność), produkty, sklepy i kategorie,
+// import z pliku Excel, wspólna lista rodziny.
+import { useMemo, useState, type DragEvent } from 'react';
+import {
+  catsSorted,
+  csv,
+  layoutOf,
+  newId,
+  norm,
+  productName,
+  storesSorted,
+  findProduct,
+  type ListData,
+  type Section,
+} from '../model';
+import { ensureProduct, setLayout, setProduct, deleteProduct, addStore, deleteStore, reorderStores, setCategory } from '../ops';
+import { readXlsx, readCsv, gridToSections, applyImport, type ImportSection, type Sheet as XSheet } from '../importer';
+import { ConfirmButton, Sheet, StoreToggles, storeColor, type Ctx } from './common';
+import { SharePanel } from './SharePanel';
+
+type Tab = 'layout' | 'products' | 'stores' | 'import' | 'share';
+
+export function PlannerScreen({ ctx }: { ctx: Ctx }) {
+  const [tab, setTab] = useState<Tab>('layout');
+  return (
+    <div className="screen planner">
+      <div className="seg small-seg">
+        {(
+          [
+            ['layout', 'Plan sklepu'],
+            ['products', 'Produkty'],
+            ['stores', 'Sklepy'],
+            ['import', 'Import'],
+            ['share', 'Rodzina'],
+          ] as [Tab, string][]
+        ).map(([id, label]) => (
+          <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'layout' && <LayoutEditor ctx={ctx} />}
+      {tab === 'products' && <Products ctx={ctx} />}
+      {tab === 'stores' && <StoresEditor ctx={ctx} />}
+      {tab === 'import' && <ImportPanel ctx={ctx} done={() => setTab('layout')} />}
+      {tab === 'share' && <SharePanel ctx={ctx} />}
+    </div>
+  );
+}
+
+function StorePicker({ d, value, onChange }: { d: ListData; value: string; onChange: (s: string) => void }) {
+  return (
+    <div className="chips">
+      {storesSorted(d).map(([id, s]) => (
+        <button
+          key={id}
+          className={'chip store' + (value === id ? ' on' : '')}
+          style={{ ['--sc' as string]: storeColor(id) }}
+          onClick={() => onChange(id)}
+        >
+          {s.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ---------- plan sklepu ----------
+
+type Sel = { sec: number; idx: number } | null;
+
+function LayoutEditor({ ctx }: { ctx: Ctx }) {
+  const { d, apply } = ctx;
+  const [store, setStore] = useState('biedronka');
+  const sid = d.stores?.[store] ? store : (storesSorted(d)[0]?.[0] ?? '');
+  const layout = layoutOf(d, sid);
+  const [sel, setSel] = useState<Sel>(null);
+  const [drag, setDrag] = useState<{ sec: number; idx: number } | null>(null);
+  const [renaming, setRenaming] = useState<number | null>(null);
+  const save = (next: Section[]) => apply(setLayout(sid, next));
+  const clone = () => layout.map((s) => ({ ...s, items: [...s.items] }));
+
+  const move = (from: { sec: number; idx: number }, to: { sec: number; idx: number }) => {
+    const next = clone();
+    const [pid] = next[from.sec].items.splice(from.idx, 1);
+    let idx = to.idx;
+    if (from.sec === to.sec && from.idx < to.idx) idx--;
+    idx = Math.max(0, Math.min(idx, next[to.sec].items.length));
+    next[to.sec].items.splice(idx, 0, pid);
+    save(next);
+    setSel({ sec: to.sec, idx });
+  };
+  const addSection = () => {
+    save([...clone(), { id: newId(6), name: `Alejka ${layout.length + 1}`, items: [] }]);
+    setRenaming(layout.length);
+  };
+  const addProduct = (sec: number, name: string) => {
+    const r = ensureProduct(d, name);
+    const next = clone();
+    if (next.some((s) => s.items.includes(r.pid))) {
+      ctx.toast(`„${productName(d, r.pid) !== '?' ? productName(d, r.pid) : name}” już jest w planie tego sklepu`);
+      return;
+    }
+    next[sec].items.push(r.pid);
+    apply([...r.writes, ...setLayout(sid, next)]);
+  };
+
+  const onDrop = (e: DragEvent, to: { sec: number; idx: number }) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (drag) move(drag, to);
+    setDrag(null);
+  };
+
+  // produkty przypisane do sklepu (albo z listy zakupów), których nie ma w planie
+  const inLayout = new Set(layout.flatMap((s) => s.items));
+  const unplaced = Object.entries(d.products ?? {})
+    .filter(([pid, p]) => !inLayout.has(pid) && (csv(p.stores).includes(sid) || Object.values(d.items ?? {}).some((it) => it.p === pid && !it.bought && csv(it.stores).includes(sid))))
+    .sort((a, b) => a[1].name.localeCompare(b[1].name, 'pl'));
+
+  const s = sel && layout[sel.sec] ? sel : null;
+  return (
+    <div className="layout-editor">
+      <StorePicker d={d} value={sid} onChange={(v) => (setStore(v), setSel(null))} />
+      <p className="muted small">
+        Alejki ułożone w kolejności przejścia przez sklep. Stuknij produkt, żeby go przesunąć; na komputerze możesz też przeciągać.
+        {layout.length === 0 && ' Ten sklep nie ma jeszcze planu – lista będzie w kolejności dodania.'}
+      </p>
+      {s && (
+        <div className="move-bar">
+          <b>{productName(d, layout[s.sec].items[s.idx])}</b>
+          <button className="icon-btn" disabled={s.idx === 0} onClick={() => move(s, { sec: s.sec, idx: s.idx - 1 })} aria-label="Wyżej">
+            ↑
+          </button>
+          <button
+            className="icon-btn"
+            disabled={s.idx >= layout[s.sec].items.length - 1}
+            onClick={() => move(s, { sec: s.sec, idx: s.idx + 2 })}
+            aria-label="Niżej"
+          >
+            ↓
+          </button>
+          <button className="icon-btn" disabled={s.sec === 0} onClick={() => move(s, { sec: s.sec - 1, idx: layout[s.sec - 1].items.length })} aria-label="Poprzednia alejka">
+            ←
+          </button>
+          <button
+            className="icon-btn"
+            disabled={s.sec >= layout.length - 1}
+            onClick={() => move(s, { sec: s.sec + 1, idx: layout[s.sec + 1].items.length })}
+            aria-label="Następna alejka"
+          >
+            →
+          </button>
+          <select
+            value={s.sec}
+            onChange={(e) => {
+              const to = Number(e.target.value);
+              move(s, { sec: to, idx: layout[to].items.length });
+            }}
+          >
+            {layout.map((x, i) => (
+              <option key={x.id} value={i}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+          <button
+            className="btn danger"
+            onClick={() => {
+              const next = clone();
+              next[s.sec].items.splice(s.idx, 1);
+              save(next);
+              setSel(null);
+            }}
+          >
+            Usuń z planu
+          </button>
+          <button className="icon-btn" onClick={() => setSel(null)} aria-label="Zamknij">
+            ✕
+          </button>
+        </div>
+      )}
+      <div className="aisles">
+        {layout.map((sec, si) => (
+          <div
+            key={sec.id}
+            className="aisle-col"
+            onDragOver={(e) => drag && e.preventDefault()}
+            onDrop={(e) => onDrop(e, { sec: si, idx: sec.items.length })}
+          >
+            <div className="aisle-col-head">
+              {renaming === si ? (
+                <input
+                  autoFocus
+                  defaultValue={sec.name}
+                  onBlur={(e) => {
+                    const next = clone();
+                    next[si].name = e.target.value.trim() || sec.name;
+                    save(next);
+                    setRenaming(null);
+                  }}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                />
+              ) : (
+                <button className="aisle-name" onClick={() => setRenaming(si)} title="Zmień nazwę">
+                  {sec.name} <span className="muted small">{sec.items.length}</span>
+                </button>
+              )}
+              <span className="aisle-tools">
+                <button
+                  className="icon-btn"
+                  disabled={si === 0}
+                  aria-label="Alejka wcześniej"
+                  onClick={() => {
+                    const next = clone();
+                    [next[si - 1], next[si]] = [next[si], next[si - 1]];
+                    save(next);
+                    setSel(null);
+                  }}
+                >
+                  ◂
+                </button>
+                <button
+                  className="icon-btn"
+                  disabled={si === layout.length - 1}
+                  aria-label="Alejka później"
+                  onClick={() => {
+                    const next = clone();
+                    [next[si + 1], next[si]] = [next[si], next[si + 1]];
+                    save(next);
+                    setSel(null);
+                  }}
+                >
+                  ▸
+                </button>
+                <button
+                  className="icon-btn"
+                  aria-label="Sortuj alfabetycznie"
+                  title="Sortuj A→Z"
+                  onClick={() => {
+                    const next = clone();
+                    next[si].items.sort((a, b) => productName(d, a).localeCompare(productName(d, b), 'pl'));
+                    save(next);
+                  }}
+                >
+                  A↓
+                </button>
+                <ConfirmButton
+                  className="icon-btn danger"
+                  label="🗑"
+                  confirm="Usuń?"
+                  onConfirm={() => {
+                    const next = clone();
+                    next.splice(si, 1);
+                    save(next);
+                    setSel(null);
+                  }}
+                />
+              </span>
+            </div>
+            <ol className="aisle-items">
+              {sec.items.map((pid, pi) => (
+                <li
+                  key={pid}
+                  draggable
+                  onDragStart={() => setDrag({ sec: si, idx: pi })}
+                  onDragEnd={() => setDrag(null)}
+                  onDragOver={(e) => drag && e.preventDefault()}
+                  onDrop={(e) => onDrop(e, { sec: si, idx: pi })}
+                  className={s && s.sec === si && s.idx === pi ? 'sel' : ''}
+                  onClick={() => setSel(s && s.sec === si && s.idx === pi ? null : { sec: si, idx: pi })}
+                >
+                  {productName(d, pid)}
+                </li>
+              ))}
+            </ol>
+            <AddToSection d={d} onAdd={(n) => addProduct(si, n)} />
+          </div>
+        ))}
+        <button className="aisle-col add-col" onClick={addSection}>
+          + Dodaj alejkę / grupę
+        </button>
+      </div>
+      {unplaced.length > 0 && layout.length > 0 && (
+        <div className="unplaced">
+          <h3>Produkty tego sklepu spoza planu</h3>
+          <p className="muted small">Stuknij, żeby dodać na koniec zaznaczonej (albo ostatniej) alejki.</p>
+          <div className="chips">
+            {unplaced.map(([pid, p]) => (
+              <button
+                key={pid}
+                className="chip"
+                onClick={() => {
+                  const next = clone();
+                  const target = s ? s.sec : next.length - 1;
+                  next[target].items.push(pid);
+                  save(next);
+                }}
+              >
+                + {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AddToSection({ d, onAdd }: { d: ListData; onAdd: (name: string) => void }) {
+  const [v, setV] = useState('');
+  const q = norm(v);
+  const hints = q.length >= 2 ? Object.values(d.products ?? {}).filter((p) => norm(p.name).startsWith(q)).slice(0, 4) : [];
+  return (
+    <form
+      className="add-to-sec"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (v.trim()) onAdd(v.trim());
+        setV('');
+      }}
+    >
+      <input value={v} onChange={(e) => setV(e.target.value)} placeholder="+ produkt" />
+      {hints.length > 0 && (
+        <div className="hints">
+          {hints.map((p) => (
+            <button
+              type="button"
+              key={p.name}
+              className="chip small"
+              onClick={() => {
+                onAdd(p.name);
+                setV('');
+              }}
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </form>
+  );
+}
+
+// ---------- produkty ----------
+
+function Products({ ctx }: { ctx: Ctx }) {
+  const { d, apply } = ctx;
+  const [q, setQ] = useState('');
+  const [edit, setEdit] = useState<string | null>(null);
+  const [newName, setNewName] = useState('');
+  const list = Object.entries(d.products ?? {})
+    .filter(([, p]) => !q || norm(p.name).includes(norm(q)))
+    .sort((a, b) => a[1].name.localeCompare(b[1].name, 'pl'));
+  return (
+    <div className="products">
+      <div className="row">
+        <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Szukaj produktu…" />
+      </div>
+      <p className="muted small">
+        {Object.keys(d.products ?? {}).length} produktów. Sklepy przy produkcie mają pierwszeństwo przed kategorią.
+      </p>
+      <ul className="prod-list">
+        {list.map(([pid, p]) => (
+          <li key={pid} onClick={() => setEdit(pid)}>
+            <span className="grow">{p.name}</span>
+            <span className="muted small">{p.cat ? d.cats?.[p.cat]?.name : ''}</span>
+            {csv(p.stores).map((s) => (
+              <span key={s} className="store-dot" style={{ background: storeColor(s) }} title={d.stores?.[s]?.name} />
+            ))}
+          </li>
+        ))}
+      </ul>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!newName.trim()) return;
+          const r = ensureProduct(d, newName.trim());
+          apply(r.writes);
+          setNewName('');
+          if (r.writes.length) setEdit(r.pid);
+        }}
+      >
+        <input className="grow" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nowy produkt" />
+        <button className="btn">Dodaj</button>
+      </form>
+      {edit && d.products?.[edit] && <ProductSheet ctx={ctx} pid={edit} onClose={() => setEdit(null)} />}
+    </div>
+  );
+}
+
+function ProductSheet({ ctx, pid, onClose }: { ctx: Ctx; pid: string; onClose: () => void }) {
+  const { d, apply } = ctx;
+  const p = d.products![pid];
+  const [name, setName] = useState(p.name);
+  const where = storesSorted(d)
+    .filter(([sid]) => layoutOf(d, sid).some((s) => s.items.includes(pid)))
+    .map(([sid, s]) => `${s.name}: ${layoutOf(d, sid).find((x) => x.items.includes(pid))!.name}`);
+  const bought = Object.values(d.hist ?? {}).filter((h) => h.p === pid).length;
+  return (
+    <Sheet
+      title="Produkt"
+      onClose={onClose}
+      actions={
+        <>
+          <ConfirmButton
+            label="Usuń produkt"
+            confirm="Usunąć wszędzie?"
+            onConfirm={() => {
+              apply(deleteProduct(d, pid));
+              onClose();
+            }}
+          />
+          <button className="btn primary" onClick={onClose}>
+            Gotowe
+          </button>
+        </>
+      }
+    >
+      <label className="field">
+        <span>Nazwa</span>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => {
+            const t = name.trim();
+            const other = t ? findProduct(d, t) : undefined;
+            if (t && t !== p.name && (!other || other === pid)) apply(setProduct(d, pid, { name: t }));
+          }}
+        />
+      </label>
+      <div className="field">
+        <span>Kupować w (puste = według kategorii)</span>
+        <StoreToggles d={d} value={p.stores ?? ''} min={0} onChange={(v) => apply(setProduct(d, pid, { stores: v }))} />
+      </div>
+      <div className="field">
+        <span>Kategoria</span>
+        <select value={p.cat ?? ''} onChange={(e) => apply(setProduct(d, pid, { cat: e.target.value }))}>
+          <option value="">—</option>
+          {catsSorted(d).map(([id, c]) => (
+            <option key={id} value={id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="muted small">
+        {where.length ? 'W planie: ' + where.join('; ') : 'Nie ma go w planie żadnego sklepu.'}
+        {bought ? ` · kupowany ${bought}×` : ''}
+      </p>
+    </Sheet>
+  );
+}
+
+// ---------- sklepy i kategorie ----------
+
+function StoresEditor({ ctx }: { ctx: Ctx }) {
+  const { d, apply } = ctx;
+  const stores = storesSorted(d);
+  const [name, setName] = useState('');
+  const [cat, setCat] = useState<string | null>(null);
+  return (
+    <div className="stores-editor">
+      <h3>Sklepy</h3>
+      <ul className="store-list">
+        {stores.map(([id, s], i) => (
+          <li key={id}>
+            <span className="store-dot" style={{ background: storeColor(id) }} />
+            <input
+              className="grow"
+              defaultValue={s.name}
+              onBlur={(e) => e.target.value.trim() && e.target.value !== s.name && apply([{ path: `stores/${id}/name`, value: e.target.value.trim() }])}
+            />
+            <button
+              className="icon-btn"
+              disabled={i === 0}
+              onClick={() => {
+                const ids = stores.map(([x]) => x);
+                [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
+                apply(reorderStores(ids));
+              }}
+              aria-label="Wyżej"
+            >
+              ↑
+            </button>
+            <ConfirmButton className="icon-btn danger" label="🗑" confirm="Usuń?" onConfirm={() => apply(deleteStore(d, id))} />
+          </li>
+        ))}
+      </ul>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!name.trim()) return;
+          apply(addStore(d, name.trim()).writes);
+          setName('');
+        }}
+      >
+        <input className="grow" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nowy sklep" />
+        <button className="btn">Dodaj sklep</button>
+      </form>
+      <p className="muted small">Produkt bez przypisanego sklepu i bez kategorii trafia do: {d.stores?.biedronka ? 'Biedronka' : stores[0]?.[1].name}.</p>
+
+      <h3>Kategorie – domyślne sklepy</h3>
+      <ul className="cat-list">
+        {catsSorted(d).map(([id, c]) => (
+          <li key={id} onClick={() => setCat(id)}>
+            <b className="grow">{c.name}</b>
+            {csv(c.stores).map((s) => (
+              <span key={s} className="store-tag" style={{ ['--sc' as string]: storeColor(s) }}>
+                {d.stores?.[s]?.name}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <button
+        className="btn"
+        onClick={() => {
+          const id = newId(6);
+          apply(setCategory(id, { name: 'Nowa kategoria', stores: 'biedronka', words: '', order: Object.keys(d.cats ?? {}).length }));
+          setCat(id);
+        }}
+      >
+        + Kategoria
+      </button>
+      {cat && d.cats?.[cat] && <CategorySheet ctx={ctx} cid={cat} onClose={() => setCat(null)} />}
+    </div>
+  );
+}
+
+function CategorySheet({ ctx, cid, onClose }: { ctx: Ctx; cid: string; onClose: () => void }) {
+  const { d, apply } = ctx;
+  const c = d.cats![cid];
+  const set = (patch: Partial<typeof c>) => apply(setCategory(cid, { ...c, ...patch }));
+  return (
+    <Sheet
+      title="Kategoria"
+      onClose={onClose}
+      actions={
+        <>
+          <ConfirmButton
+            label="Usuń kategorię"
+            onConfirm={() => {
+              apply(setCategory(cid, null));
+              onClose();
+            }}
+          />
+          <button className="btn primary" onClick={onClose}>
+            Gotowe
+          </button>
+        </>
+      }
+    >
+      <label className="field">
+        <span>Nazwa</span>
+        <input defaultValue={c.name} onBlur={(e) => e.target.value.trim() && set({ name: e.target.value.trim() })} />
+      </label>
+      <div className="field">
+        <span>Domyślne sklepy</span>
+        <StoreToggles d={d} value={c.stores} onChange={(v) => set({ stores: v })} />
+      </div>
+      <label className="field">
+        <span>Słowa rozpoznające (początki słów, po przecinku)</span>
+        <textarea rows={4} defaultValue={c.words} onBlur={(e) => set({ words: e.target.value })} />
+      </label>
+    </Sheet>
+  );
+}
+
+// ---------- import ----------
+
+function ImportPanel({ ctx, done }: { ctx: Ctx; done: () => void }) {
+  const { d, apply, toast } = ctx;
+  const [sheets, setSheets] = useState<XSheet[] | null>(null);
+  const [sheetIx, setSheetIx] = useState(0);
+  const [store, setStore] = useState('biedronka');
+  const [secs, setSecs] = useState<ImportSection[]>([]);
+  const [secStore, setSecStore] = useState<string[]>([]);
+  const [replace, setReplace] = useState(true);
+  const [addQty, setAddQty] = useState(false);
+  const [err, setErr] = useState('');
+
+  const load = (s: XSheet[], ix: number) => {
+    const sections = gridToSections(s[ix]?.grid ?? []);
+    setSecs(sections);
+    // ostatnia kolumna – mięso, zwykle Szubryt
+    setSecStore(sections.map((_, i) => (i === sections.length - 1 && sections.length > 1 && d.stores?.szubryt ? 'szubryt' : store)));
+  };
+
+  const onFile = async (f: File) => {
+    setErr('');
+    try {
+      let s: XSheet[];
+      if (/\.(xlsx|xlsm)$/i.test(f.name)) s = readXlsx(new Uint8Array(await f.arrayBuffer()));
+      else if (/\.xls$/i.test(f.name)) throw new Error('Stary format .xls – zapisz plik w Excelu jako .xlsx (Plik → Zapisz jako).');
+      else s = [{ name: f.name, grid: readCsv(await f.text()) }];
+      if (!s.length) throw new Error('W pliku nie ma arkuszy.');
+      setSheets(s);
+      setSheetIx(0);
+      load(s, 0);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const total = secs.reduce((n, s) => n + s.products.length, 0);
+  const qtyCount = secs.reduce((n, s) => n + s.products.filter((p) => p.qty).length, 0);
+  const known = useMemo(() => secs.flatMap((s) => s.products).filter((p) => findProduct(d, p.name)).length, [secs, d]);
+
+  return (
+    <div className="import">
+      <p>
+        Wczytaj listę wzorcową z pliku Excel (.xlsx) lub CSV. Kolumny parami: <b>nazwa produktu + ilość</b>. Każda para kolumn to jedna
+        alejka – kolejność kolumn to kolejność alejek w sklepie.
+      </p>
+      <label className="btn primary file-btn">
+        Wybierz plik…
+        <input type="file" accept=".xlsx,.xlsm,.xls,.csv,.txt" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+      </label>
+      {err && <p className="error">{err}</p>}
+      {sheets && (
+        <>
+          {sheets.length > 1 && (
+            <div className="field">
+              <span>Arkusz</span>
+              <select
+                value={sheetIx}
+                onChange={(e) => {
+                  setSheetIx(Number(e.target.value));
+                  load(sheets, Number(e.target.value));
+                }}
+              >
+                {sheets.map((s, i) => (
+                  <option key={i} value={i}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="field">
+            <span>Sklep</span>
+            <StorePicker
+              d={d}
+              value={store}
+              onChange={(v) => {
+                setStore(v);
+                setSecStore(secStore.map((x) => (x === store ? v : x)));
+              }}
+            />
+          </div>
+          <p className="muted small">
+            Znaleziono {secs.length} alejek, {total} produktów ({known} już znanych)
+            {qtyCount ? `, ${qtyCount} z wpisaną ilością` : ''}. Nazwy alejek możesz zmienić.
+          </p>
+          <div className="aisles import-preview">
+            {secs.map((s, i) => (
+              <div key={i} className="aisle-col">
+                <div className="aisle-col-head">
+                  <input
+                    value={s.name}
+                    onChange={(e) => setSecs(secs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                  />
+                </div>
+                <select value={secStore[i]} onChange={(e) => setSecStore(secStore.map((x, j) => (j === i ? e.target.value : x)))}>
+                  {storesSorted(d).map(([id, st]) => (
+                    <option key={id} value={id}>
+                      → {st.name}
+                    </option>
+                  ))}
+                </select>
+                <ol className="aisle-items">
+                  {s.products.map((p, j) => (
+                    <li key={j}>
+                      {p.name}
+                      {p.qty ? <span className="qty-pill">{p.qty}</span> : null}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+          <label className="toggle">
+            <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
+            Zastąp obecny plan sklepu (inaczej alejki dojdą na końcu)
+          </label>
+          {qtyCount > 0 && (
+            <label className="toggle">
+              <input type="checkbox" checked={addQty} onChange={(e) => setAddQty(e.target.checked)} />
+              Dodaj produkty z wpisaną ilością do listy zakupów ({qtyCount})
+            </label>
+          )}
+          <button
+            className="btn primary big"
+            disabled={!secs.length}
+            onClick={() => {
+              apply(applyImport(d, { store, sections: secs, sectionStore: secStore, replace, addQty }));
+              toast(`Wczytano ${total} produktów w ${secs.length} alejkach`);
+              setSheets(null);
+              done();
+            }}
+          >
+            Wczytaj do planu
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
