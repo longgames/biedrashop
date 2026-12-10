@@ -12,7 +12,19 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
   ilość opcjonalna (podpowiedź „zwykle N” z historii). Komputer: TAB dokańcza wpis pierwszą podpowiedzią (znaczek „Tab”
   na podpowiedzi, Enter dodaje); na telefonie bez zmian.
 - Domyślne sklepy: Biedronka, Szubryt, Warzywniak, Internet. Gdy nic nie wiadomo – Biedronka.
-  Domyślne kategorie: warzywa i owoce → Biedronka + Warzywniak; mięso i wędliny → Szubryt; mąka, płatki owsiane → Internet + Biedronka.
+- Wbudowane kategorie (uzgodnione 10.12, `DEFAULT_CATS` w `model.ts`, tabela: https://claude.ai/artifact/LwUXiVLbMjRFRr9Z5vhssB):
+  Warzywa i owoce (Biedronka + Warzywniak), Zioła i przyprawy, Pieczywo, Nabiał (z serami i jajkami), Mięso i wędliny (Szubryt),
+  Wędliny B (wędliny z Biedronki: parówki, ogniskowa, krakowska, Żywiecka), Mrożonki (też paluszki rybne, pierogi),
+  Makaron, ryż, kasze, Mąka i cukier (Internet + Biedronka), Płatki (musli, crunchy, kukurydziane, owsiane; Internet + Biedronka),
+  Słoiki, puszki i sosy (też tuńczyk, szprotki, oleje, masło orzechowe, mleko owsiane), Kawa i herbata (też kakao, filtry),
+  Słodycze i przekąski, Napoje i alkohol, Chemia i papier. Ryb jako kategorii nie ma. Reszta sklepów: Biedronka.
+- Słownik produktów (`src/dictionary.ts`, ~350 pozycji): nazwa główna, kategoria, inne nazwy. `resolveProduct` (guess.ts):
+  „kartofle” → Ziemniaki, „ser biały” → Twaróg; nowy produkt dostaje nazwę główną (import z pliku zachowuje nazwy).
+  `guessCategory`: słownik (cała nazwa) → słowa kluczowe kategorii → słownik (produkt zawarty w nazwie).
+  Literówki: `nearWord` – jedna litera w słowach od 5 liter (pomidr, mlekko). `sameWord`: różnica musi być końcówką
+  odmiany (mąka ≠ makaron, chia ≠ chipsy, cukier ≠ cukinia). Starsze listy: `migrateCats` przy otwarciu (`meta.catsV`).
+- Produkt spoza planu sklepu trafia na koniec alejki z największą liczbą produktów tej samej kategorii (`sectionForCategory`);
+  sklep bez planu (Warzywniak, Internet) – lista i wydruk pogrupowane według kategorii.
   Kolejność zgadywania sklepu (`guessStores` w `guess.ts`): sklepy przy produkcie (planer / ostatni ręczny wybór) → plan sklepu
   → kategoria → historia → Biedronka.
 - Plan sklepu = alejki/grupy w kolejności przejścia (kolumny w pliku Excel), w alejce produkty w kolejności.

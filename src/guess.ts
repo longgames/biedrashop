@@ -3,12 +3,14 @@
 import {
   DEFAULT_STORE,
   csv,
+  findProduct,
   layoutOf,
   norm,
   storesSorted,
   words,
   type ListData,
 } from './model';
+import { dictContained, dictLookup } from './dictionary';
 
 export interface Entry {
   name: string;
@@ -162,6 +164,17 @@ export function parseEntry(d: ListData, text: string): Entry {
 
 /** Kategoria po nazwie (słowa kluczowe kategorii; słowo nazwy może mieć najwyżej 3 litery więcej). */
 export function guessCategory(d: ListData, name: string): string | undefined {
+  const has = (c: string | undefined) => (c && d.cats?.[c] ? c : undefined);
+  // 1. słownik: cała nazwa („ser biały”, „pomidory krojone”, „pomidr”)
+  const whole = has(dictLookup(name)?.cat);
+  if (whole) return whole;
+  // 2. słowa kluczowe kategorii (także kategorii dodanych w planerze)
+  const byWords = guessByWords(d, name);
+  // 3. słownik: produkt zawarty w nazwie („pomidory koktajlowe z gałązką” → warzywa)
+  return byWords ?? has(dictContained(name)?.cat);
+}
+
+function guessByWords(d: ListData, name: string): string | undefined {
   const ws = words(name);
   let best: { id: string; len: number } | undefined;
   for (const [id, c] of Object.entries(d.cats ?? {})) {
@@ -180,6 +193,27 @@ export function guessCategory(d: ListData, name: string): string | undefined {
     }
   }
   return best?.id;
+}
+
+/**
+ * Istniejący produkt dla wpisu: po nazwie i odpowiednikach (`findProduct`), a gdy go nie ma –
+ * przez słownik („kartofle” → Ziemniaki, „ser biały” → Twaróg).
+ */
+export function resolveProduct(d: ListData, name: string): string | undefined {
+  const found = findProduct(d, name);
+  if (found) return found;
+  const e = dictLookup(name);
+  if (!e) return undefined;
+  for (const n of e.names) {
+    const pid = findProduct(d, n);
+    if (pid) return pid;
+  }
+  return undefined;
+}
+
+/** Nazwa nowego produktu: główna nazwa ze słownika („kartofle” → „Ziemniaki”), inaczej to, co wpisano. */
+export function canonicalName(name: string): string {
+  return dictLookup(name)?.name ?? name;
 }
 
 /** Sklepy, w których najpewniej kupimy produkt. Nigdy pusto (w ostateczności Biedronka). */

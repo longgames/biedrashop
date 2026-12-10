@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ListStore, currentListId, listFromHash, newListId } from '../sync/list';
 import { firebaseTransport } from '../sync/firebase';
 import { LIST_DB } from '../sync/config';
-import { cleanup, type Write } from '../ops';
+import { cleanup, migrateCats, type Write } from '../ops';
 import { openItems } from '../model';
 import { useList, type Ctx } from './common';
 import { AddScreen } from './AddScreen';
@@ -62,6 +62,15 @@ export function App() {
       list.apply(cleanup(d));
     }
   }, [d, list]);
+
+  // nowe wbudowane kategorie dla starszych list – dopiero na danych z bazy (albo gdy bazy brak)
+  const migrated = useRef<string | null>(null);
+  useEffect(() => {
+    if (!d || migrated.current === list.id || (list.state !== 'live' && list.state !== 'local')) return;
+    migrated.current = list.id;
+    const w = migrateCats(d);
+    if (w.length) list.apply(w);
+  }, [d, list, list.state]);
 
   const apply = useCallback((w: Write[]) => list.apply(w), [list]);
   const toast = useCallback((msg: string, undo?: () => void) => {

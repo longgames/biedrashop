@@ -1,7 +1,7 @@
 // Zmiany danych listy. Każda operacja zwraca listę zapisów (ścieżka → wartość, null = usuń),
 // które `ListStore` nakłada lokalnie i wysyła do bazy. Ścieżki są względne do `lists/<id>`.
-import { aliasesOf, findProduct, norm, joinCsv, csv, newId, capitalize, layoutOf, type Item, type ListData, type Section, type Category } from './model';
-import { guessCategory, guessStores, type Entry } from './guess';
+import { CATS_VERSION, DEFAULT_CATS, aliasesOf, norm, joinCsv, csv, newId, capitalize, layoutOf, type Item, type ListData, type Section, type Category } from './model';
+import { canonicalName, guessCategory, guessStores, resolveProduct, type Entry } from './guess';
 import type { Outcome } from './notes';
 
 export interface Write {
@@ -17,12 +17,13 @@ export interface AddResult {
 }
 
 /** Nowy produkt w katalogu (albo istniejący o tej nazwie). */
-export function ensureProduct(d: ListData, name: string, now = Date.now()): { pid: string; writes: Write[] } {
-  const found = findProduct(d, name);
+/** `keepName` – nazwa dokładnie jak wpisana (import planu z pliku), bez zamiany na nazwę ze słownika. */
+export function ensureProduct(d: ListData, name: string, now = Date.now(), keepName = false): { pid: string; writes: Write[] } {
+  const found = resolveProduct(d, name);
   if (found) return { pid: found, writes: [] };
   const pid = newId();
   const cat = guessCategory(d, name);
-  const prod = { name: capitalize(name), at: now, ...(cat ? { cat } : {}) };
+  const prod = { name: capitalize(keepName ? name : canonicalName(name)), at: now, ...(cat ? { cat } : {}) };
   return { pid, writes: [{ path: `products/${pid}`, value: prod }] };
 }
 
@@ -131,6 +132,33 @@ export function setProduct(d: ListData, pid: string, patch: Record<string, unkno
   const p = d.products?.[pid];
   if (!p) return [];
   return Object.entries(patch).map(([k, v]) => ({ path: `products/${pid}/${k}`, value: v === '' || v === undefined ? null : v }));
+}
+
+/**
+ * Lista założona przed wbudowanymi kategoriami (10.12): dopisuje brakujące kategorie, „Mąka i płatki” → „Mąka i cukier”,
+ * a produktom bez kategorii albo z dawną, zgadniętą automatycznie (warzywa/mięso/mąka) nadaje kategorię ze słownika.
+ */
+export function migrateCats(d: ListData): Write[] {
+  if ((d.meta?.catsV ?? 1) >= CATS_VERSION) return [];
+  const w: Write[] = [];
+  const cats = { ...(d.cats ?? {}) };
+  for (const [id, c] of Object.entries(DEFAULT_CATS))
+    if (!cats[id]) {
+      cats[id] = structuredClone(c);
+      w.push({ path: `cats/${id}`, value: cats[id] });
+    }
+  if (cats.maka?.name === 'Mąka i płatki') {
+    cats.maka = { ...cats.maka, name: DEFAULT_CATS.maka.name, words: DEFAULT_CATS.maka.words };
+    w.push({ path: 'cats/maka/name', value: cats.maka.name }, { path: 'cats/maka/words', value: cats.maka.words });
+  }
+  const next: ListData = { ...d, cats };
+  const auto = new Set(['warzywa', 'mieso', 'maka']);
+  for (const [pid, p] of Object.entries(d.products ?? {})) {
+    const c = guessCategory(next, p.name);
+    if (c && c !== p.cat && (!p.cat || auto.has(p.cat))) w.push({ path: `products/${pid}/cat`, value: c });
+  }
+  w.push({ path: 'meta/catsV', value: CATS_VERSION });
+  return w;
 }
 
 /** Odpowiedniki: zapis listy innych nazw produktu (bez duplikatów i bez nazwy głównej). */

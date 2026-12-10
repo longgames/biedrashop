@@ -71,7 +71,7 @@ export interface Category {
 }
 
 export interface ListData {
-  meta?: { created: number };
+  meta?: { created: number; /** wersja wbudowanych kategorii */ catsV?: number };
   stores?: Record<string, Store>;
   cats?: Record<string, Category>;
   products?: Record<string, Product>;
@@ -91,12 +91,16 @@ export const DEFAULT_STORES: Record<string, Store> = {
   internet: { name: 'Internet', order: 3 },
 };
 
+/**
+ * Wbudowane kategorie (uzgodnione 10.12). Produkty przypisuje słownik (`dictionary.ts`), a słowa kluczowe
+ * `words` łapią resztę (odmiany, nowe produkty). `not` – słowa wykluczające.
+ */
 export const DEFAULT_CATS: Record<string, Category> = {
   warzywa: {
     name: 'Warzywa i owoce',
     stores: 'biedronka,warzywniak',
     order: 0,
-    not: 'mrożon,mrozon,krojon,suszon,konserw,puszk,passat,sok,dżem,dzem,mix,chips,przecier,koncentrat',
+    not: 'mrożon,mrozon,krojon,suszon,konserw,puszk,passat,sok,dżem,dzem,mix,chips,przecier,koncentrat,kiszon,ketchup,keczup',
     words:
       'warzyw,owoc,ziemniak,ziemniacz,kartofl,marchew,marchw,cebul,czosn,pomidor,ogór,ogor,papryk,sałat,salat,kapust,' +
       'brokuł,brokul,kalafior,cukini,bakłażan,dyni,dynia,por,pory,seler,pietruszk,koperek,koper,szczypior,rzodkiew,burak,' +
@@ -104,27 +108,53 @@ export const DEFAULT_CATS: Record<string, Category> = {
       'mandaryn,grejpfrut,kiwi,winogron,truskaw,malin,borówk,jagod,śliw,sliw,brzoskwin,nektaryn,morel,arbuz,melon,' +
       'awokado,mango,pieczark,grzyb,natk,imbir,rzodkiewk,szparag,botwin',
   },
+  przyprawy: { name: 'Zioła i przyprawy', stores: 'biedronka', order: 1, words: 'przypraw,ziół,ziol,pieprz,sól,sol' },
+  pieczywo: { name: 'Pieczywo', stores: 'biedronka', order: 2, words: 'chleb,bułk,bulk,bułek,bulek,bagietk,rogal' },
+  nabial: {
+    name: 'Nabiał',
+    stores: 'biedronka',
+    order: 3,
+    words: 'ser,sera,serek,serk,mlek,mlecz,jogurt,kefir,śmietan,smietan,masło,maslo,masła,jaj,twaróg,twarog,twarożk',
+    not: 'kokos,owsian,orzech,sojow,roślin,roslin',
+  },
   mieso: {
     name: 'Mięso i wędliny',
     stores: 'szubryt',
-    order: 1,
+    order: 4,
     words:
       'mięs,mies,kurczak,kurczę,kurcza,indyk,indycz,wołow,wolow,wieprz,schab,karków,karkow,boczek,boczk,szynk,kiełbas,' +
-      'kielbas,parówk,parowk,kabanos,salami,mielon,filet,pierś,piers,udko,udka,podudz,skrzydeł,skrzydel,żeberk,zeberk,' +
-      'polędwic,poledwic,łopatk,lopatk,golonk,wątrób,watrob,pasztet,baleron,mortadel,wędlin,wedlin,kaszank,salceson,' +
+      'kielbas,kabanos,mielon,filet,pierś,piers,udko,udka,podudz,skrzydeł,skrzydel,żeberk,zeberk,' +
+      'polędwic,poledwic,łopatk,lopatk,golonk,wątrób,watrob,pasztet,baleron,wędlin,wedlin,kaszank,salceson,' +
       'gulasz,stek,rostbef,antrykot,cielęc,cielec,jagnię,jagnie,kaczk,gęś,ges,królik,krolik,tatar',
   },
-  maka: {
-    name: 'Mąka i płatki',
-    stores: 'internet,biedronka',
-    order: 2,
-    words: 'mąk,owsian',
+  wedlinyb: { name: 'Wędliny B', stores: 'biedronka', order: 5, words: 'parówk,parowk,krakowsk,salami,mortadel,frankfurter' },
+  mrozonki: { name: 'Mrożonki', stores: 'biedronka', order: 6, words: 'mrożon,mrozon,lody,lodów,frytk' },
+  makaron: { name: 'Makaron, ryż, kasze', stores: 'biedronka', order: 7, words: 'makaron,ryż,ryz,kasz,penne,spaghetti' },
+  maka: { name: 'Mąka i cukier', stores: 'internet,biedronka', order: 8, words: 'mąk,cukier,cukru' },
+  platki: { name: 'Płatki', stores: 'internet,biedronka', order: 9, words: 'płatk,platk,owsian,musli' },
+  sloiki: {
+    name: 'Słoiki, puszki i sosy',
+    stores: 'biedronka',
+    order: 10,
+    words: 'sos,sosu,słoik,sloik,puszk,konserw,dżem,dzem,olej,oliw,ocet,octu,majonez,musztard,keczup,ketchup,kiszon',
+  },
+  kawa: { name: 'Kawa i herbata', stores: 'biedronka', order: 11, words: 'kaw,herbat,kakao' },
+  slodycze: { name: 'Słodycze i przekąski', stores: 'biedronka', order: 12, words: 'czekolad,ciast,cukierk,baton,chips,orzesz,wafl,żelk,zelk' },
+  napoje: { name: 'Napoje i alkohol', stores: 'biedronka', order: 13, words: 'sok,soku,woda,wody,napój,napoj,piw,wino,wina,wódk,wodk' },
+  chemia: {
+    name: 'Chemia i papier',
+    stores: 'biedronka',
+    order: 14,
+    words: 'płyn,plyn,proszek,proszk,papier,ręcznik,recznik,chusteczk,mydł,mydl,szampon,worki,tabletk,kapsułk,kapsulk',
   },
 };
 
+/** Wersja wbudowanych kategorii – starsze listy dostają nowe kategorie przy otwarciu (`migrateCats`). */
+export const CATS_VERSION = 2;
+
 export function emptyList(now = Date.now()): ListData {
   return {
-    meta: { created: now },
+    meta: { created: now, catsV: CATS_VERSION },
     stores: structuredClone(DEFAULT_STORES),
     cats: structuredClone(DEFAULT_CATS),
     products: {},
@@ -167,6 +197,11 @@ export function words(s: string): string[] {
     .filter(Boolean);
 }
 
+/** Polskie końcówki (po `norm`: bez ogonków) – to, co może dojść do słowa w odmianie. */
+const ENDINGS = new Set(
+  'a e i o u y ow om ami ach em ie iem owi ego emu ej ym ych ymi mi ka ki ko ek ku ke kow kami kach ce ze ia iu io ii'.split(' '),
+);
+
 /** Wspólny początek dwóch słów. */
 function prefixLen(a: string, b: string): number {
   let i = 0;
@@ -186,8 +221,45 @@ export function sameWord(a: string, b: string): boolean {
   if (min < 3) return false;
   const l = prefixLen(a, b);
   if (!(l >= 3 && l >= max - 3 && l >= min - 2)) return false;
+  // końcówki razem najwyżej 4 litery: jajka/jajek, pomidory/pomidorków – ale cukier ≠ cukinia
+  if (a.length - l + (b.length - l) > 4) return false;
+  // to, czym słowa się różnią, musi być końcówką odmiany: mąka/mąki, jajka/jajek – ale mąka ≠ makaron, chia ≠ chipsy
+  const ra = a.slice(l);
+  const rb = b.slice(l);
+  if ((ra && !ENDINGS.has(ra)) || (rb && !ENDINGS.has(rb))) return false;
   // zdrobnienie to inny produkt: pomidory ≠ pomidorki (ale jajka = jajek, pomidorki = pomidorków)
   return a.slice(l).includes('k') === b.slice(l).includes('k');
+}
+
+/** Odległość edycyjna z przestawieniem sąsiednich liter, liczona tylko do `limit` (powyżej zwraca limit + 1). */
+function editDist(a: string, b: string, limit = 1): number {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1;
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+}
+
+/**
+ * Jak `sameWord`, ale wybacza jedną literówkę w słowach od 5 liter („pomidr” = pomidory, „mlekko” = mleko).
+ * Literówka + odmiana: początek słowa z jedną literówką, a reszta to końcówka (≤ 3 litery).
+ */
+export function nearWord(a: string, b: string): boolean {
+  if (sameWord(a, b)) return true;
+  if (Math.min(a.length, b.length) < 5) return false;
+  // zdrobnienie to nadal inny produkt: pomidory ≠ pomidorki
+  if (a.slice(-4).includes('k') !== b.slice(-4).includes('k')) return false;
+  const fits = (x: string, y: string) => {
+    for (let p = x.length - 1; p <= x.length + 1; p++)
+      if (p >= 4 && p <= y.length && y.length - p <= 3 && editDist(x, y.slice(0, p)) <= 1) return true;
+    return false;
+  };
+  return fits(a, b) || fits(b, a);
 }
 
 /** Wszystkie słowa nazwy występują po kolei w `tokens` od pozycji `at`. Zwraca liczbę zjedzonych słów lub 0. */
@@ -234,7 +306,14 @@ export function findProduct(d: ListData, name: string): string | undefined {
   if (loose) return loose[0];
   // te same słowa w innej kolejności: „ser w kostce żółty” = „Ser żółty w kostce”
   const anyOrder = (s: string) => sameWordsAnyOrder(words(s), w);
-  return (ps.find(([, p]) => anyOrder(p.name)) ?? ps.find(([, p]) => aliasesOf(p).some(anyOrder)))?.[0];
+  const reordered = ps.find(([, p]) => anyOrder(p.name)) ?? ps.find(([, p]) => aliasesOf(p).some(anyOrder));
+  if (reordered) return reordered[0];
+  // jedna literówka w słowie: „ser żółty w kosce”, „pomidr”
+  const typo = (s: string) => {
+    const pw = words(s);
+    return pw.length === w.length && pw.every((x, i) => nearWord(x, w[i]));
+  };
+  return (ps.find(([, p]) => typo(p.name)) ?? ps.find(([, p]) => aliasesOf(p).some(typo)))?.[0];
 }
 
 /** Czy dwie nazwy mają te same słowa (z odmianą), niezależnie od kolejności. */

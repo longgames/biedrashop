@@ -1,7 +1,7 @@
 // Tryb „Dodaj” – szybkie dopisywanie brakujących produktów (ekran startowy).
 import { useMemo, useRef, useState } from 'react';
-import { aliasesOf, namesOf, csv, plural, fmtQty, norm, openItems, productName, storesSorted, findProduct, catsSorted, type Item } from '../model';
-import { parseEntry, splitEntries, guessStores, suggestQty } from '../guess';
+import { aliasesOf, namesOf, csv, plural, fmtQty, norm, openItems, productName, storesSorted, catsSorted, type Item } from '../model';
+import { parseEntry, splitEntries, guessStores, suggestQty, resolveProduct } from '../guess';
 import { addEntry, removeItem, updateItem, setProduct } from '../ops';
 import { ConfirmButton, Sheet, Stepper, StoreTag, StoreToggles, UNITS, storeColor, type Ctx } from './common';
 
@@ -101,7 +101,7 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
   const counts = new Map<string, number>();
   for (const [, it] of items) for (const s of csv(it.stores)) counts.set(s, (counts.get(s) ?? 0) + 1);
 
-  const pvPid = preview?.name ? findProduct(d, preview.name) : undefined;
+  const pvPid = preview?.name ? resolveProduct(d, preview.name) : undefined;
   const pvExisting = pvPid ? Object.values(d.items ?? {}).find((i) => i.p === pvPid && !i.bought) : undefined;
   const pvStores: string[] = !preview?.name ? [] : (preview.stores ?? (pvExisting ? csv(pvExisting.stores) : guessStores(d, pvPid, preview.name)));
   const pvSug = pvPid && preview?.qty === undefined ? suggestQty(d, pvPid) : undefined;

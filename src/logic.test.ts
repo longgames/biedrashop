@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { starterList } from './defaults';
-import { emptyList, openItems, layoutOf, findProduct, type ListData } from './model';
-import { parseEntry, splitEntries, guessStores, guessCategory, suggestQty } from './guess';
-import { addEntry, buy, applyOutcome, unbuy, setAliases, mergeProducts } from './ops';
+import { emptyList, openItems, layoutOf, findProduct, sameWord, type ListData } from './model';
+import { parseEntry, splitEntries, guessStores, guessCategory, suggestQty, resolveProduct } from './guess';
+import { storeView } from './shopview';
+import { addEntry, buy, applyOutcome, unbuy, setAliases, mergeProducts, migrateCats } from './ops';
 import { parseNotes } from './notes';
 import { gridToSections, readCsv, applyImport } from './importer';
 import { setAt } from './sync/transport';
@@ -43,7 +44,7 @@ describe('dopisywanie', () => {
   it('zgaduje sklep po kategorii, domyślnie Biedronka', () => {
     const d = emptyList();
     expect(guessCategory(d, 'Pomidory')).toBe('warzywa');
-    expect(guessCategory(d, 'makaron')).toBeUndefined();
+    expect(guessCategory(d, 'makaron')).toBe('makaron'); // makaron ≠ mąka
     expect(guessCategory(d, 'mąka')).toBe('maka');
     expect(guessStores(d, undefined, 'pomidory')).toEqual(['biedronka', 'warzywniak']);
     expect(guessStores(d, undefined, 'schab')).toEqual(['szubryt']);
@@ -97,21 +98,21 @@ describe('uwagi po zakupach', () => {
   it('przykład użytkownika', () => {
     const r = run(base(), 'nie było herbaty i jajek, a makaron tylko 2');
     expect(r).toEqual({
-      herbata: { kind: 'missing' },
+      'herbata czarna': { kind: 'missing' },
       jajka: { kind: 'missing' },
       makaron: { kind: 'partial', qty: 2 },
-      mleko: { kind: 'bought' },
+      'mleko świeże': { kind: 'bought' },
       chleb: { kind: 'bought' },
       'płatki owsiane': { kind: 'bought' },
     });
   });
 
   it('inne sformułowania', () => {
-    expect(run(base(), 'brak mleka. chleb - nie było')).toMatchObject({ mleko: { kind: 'missing' }, chleb: { kind: 'missing' }, herbata: { kind: 'bought' } });
-    expect(run(base(), 'Herbata też nie, jajek tylko 6')).toMatchObject({ herbata: { kind: 'missing' }, jajka: { kind: 'partial', qty: 6 } });
-    expect(run(base(), 'nie kupiłam płatków owsianych ani chleba')).toMatchObject({ 'płatki owsiane': { kind: 'missing' }, chleb: { kind: 'missing' }, mleko: { kind: 'bought' } });
+    expect(run(base(), 'brak mleka. chleb - nie było')).toMatchObject({ 'mleko świeże': { kind: 'missing' }, chleb: { kind: 'missing' }, 'herbata czarna': { kind: 'bought' } });
+    expect(run(base(), 'Herbata też nie, jajek tylko 6')).toMatchObject({ 'herbata czarna': { kind: 'missing' }, jajka: { kind: 'partial', qty: 6 } });
+    expect(run(base(), 'nie kupiłam płatków owsianych ani chleba')).toMatchObject({ 'płatki owsiane': { kind: 'missing' }, chleb: { kind: 'missing' }, 'mleko świeże': { kind: 'bought' } });
     expect(run(base(), 'tylko dwa makarony')).toMatchObject({ makaron: { kind: 'partial', qty: 2 } });
-    expect(run(base(), 'nie było herbaty, reszta jest')).toMatchObject({ herbata: { kind: 'missing' }, jajka: { kind: 'bought' } });
+    expect(run(base(), 'nie było herbaty, reszta jest')).toMatchObject({ 'herbata czarna': { kind: 'missing' }, jajka: { kind: 'bought' } });
   });
 
   it('zastosowanie: makaron zostaje z resztą 3', () => {
@@ -120,7 +121,7 @@ describe('uwagi po zakupach', () => {
     const r = parseNotes(d, items, 'nie było herbaty i jajek, a makaron tylko 2');
     d = apply(d, applyOutcome(d, 'biedronka', r.outcome, 'nie było herbaty i jajek, a makaron tylko 2'));
     const left = openItems(d).map(([, it]) => `${d.products![it.p].name}:${it.qty ?? ''}`);
-    expect(left.sort()).toEqual(['Herbata:', 'Jajka:10', 'Makaron:3']);
+    expect(left.sort()).toEqual(['Herbata czarna:', 'Jajka:10', 'Makaron:3']);
     expect(Object.values(d.notes!)).toHaveLength(1);
     expect(itemByName(d, 'makaron')[1].qty).toBe(3);
   });
@@ -181,7 +182,7 @@ describe('domyślny plan Biedronki (plik użytkownika)', () => {
     expect(guessStores(d, pid('Ryż'), 'ryż')).toEqual(['biedronka']);
     expect(guessStores(d, pid('Owocowa'), 'owocowa')).toEqual(['biedronka']);
     expect(guessStores(d, pid('Sok pomarańczowy'), 'sok')).toEqual(['biedronka']);
-    expect(guessCategory(d, 'porcje rosołowe')).toBeUndefined();
+    expect(guessCategory(d, 'porcje rosołowe')).toBe('mieso');
     expect(Object.keys(d.products!)).toHaveLength(110);
     // „jajka” wpisane w Dodaj trafia na istniejący produkt z planu
     const r = addEntry(d, parseEntry(d, 'jajka 10'))!;
@@ -231,5 +232,189 @@ describe('kolejność słów', () => {
     // inne słowa albo inna liczba słów – nadal osobny produkt
     expect(findProduct(d, 'ser w plastrach żółty')).toBeUndefined();
     expect(findProduct(d, 'ser żółty')).not.toBe(planned);
+  });
+});
+
+// Kategorie produktów planu Biedronki – decyzje użytkownika z 10.12
+const PLAN_CATS: Record<string, string> = {
+  "Ziemniaki": 'warzywa',
+  "Buraki": 'warzywa',
+  "Marchewka": 'warzywa',
+  "Pietruszka": 'warzywa',
+  "Seler": 'warzywa',
+  "Por": 'warzywa',
+  "Cebula": 'warzywa',
+  "Czosnek": 'warzywa',
+  "Pomidory": 'warzywa',
+  "Pomidorki": 'warzywa',
+  "Papryka": 'warzywa',
+  "Ogórek": 'warzywa',
+  "sałata": 'warzywa',
+  "kapusta pekinska": 'warzywa',
+  "dynia": 'warzywa',
+  "Banany": 'warzywa',
+  "Jabłka": 'warzywa',
+  "Pomarańcze": 'warzywa',
+  "Mandarynki": 'warzywa',
+  "Cytryny": 'warzywa',
+  "lubczyk": 'przyprawy',
+  "oregano": 'przyprawy',
+  "majeranek": 'przyprawy',
+  "Sól": 'przyprawy',
+  "bazylia": 'przyprawy',
+  "Kawa": 'kawa',
+  "Herbata czarna": 'kawa',
+  "Earl grey": 'kawa',
+  "Owocowa": 'kawa',
+  "filtry do kawy": 'kawa',
+  "Kiełbasa ogniskowa": 'wedlinyb',
+  "wędlina": 'wedlinyb',
+  "Żywiecka": 'wedlinyb',
+  "Parówki": 'wedlinyb',
+  "Ser żółty w kostce": 'nabial',
+  "ser żółty plastry": 'nabial',
+  "Ser pleśniowy": 'nabial',
+  "Ser topiony": 'nabial',
+  "Serki do smarowania": 'nabial',
+  "Twaróg": 'nabial',
+  "Serek w kubełku": 'nabial',
+  "Masło": 'nabial',
+  "Mleko świeże": 'nabial',
+  "Mleko UHT": 'nabial',
+  "Śmietana": 'nabial',
+  "Jogurt": 'nabial',
+  "ser feta": 'nabial',
+  "Jajka": 'nabial',
+  "Drożdże": 'nabial',
+  "chrzan": 'sloiki',
+  "Majonez": 'sloiki',
+  "Keczup": 'sloiki',
+  "Musztarda": 'sloiki',
+  "Pesto": 'sloiki',
+  "Pomidory suszone": 'sloiki',
+  "Olej rzepakowy": 'sloiki',
+  "Olej z pestek win.": 'sloiki',
+  "Oliwa z oliwek": 'sloiki',
+  "Passata": 'sloiki',
+  "Pomidory krojone": 'sloiki',
+  "Kukurydza": 'sloiki',
+  "Ananas": 'sloiki',
+  "Fasola biała": 'sloiki',
+  "Fasola czerwona": 'sloiki',
+  "Tuńczyk": 'sloiki',
+  "groszek": 'sloiki',
+  "Mąka pszenna": 'maka',
+  "Mąka żytnia": 'maka',
+  "Musli": 'platki',
+  "Crunchy": 'platki',
+  "Płatki kukurydziane": 'platki',
+  "Chipsy": 'slodycze',
+  "Pringles": 'slodycze',
+  "Ciastka duże": 'slodycze',
+  "Ciastka małe": 'slodycze',
+  "kakao": 'kawa',
+  "cukier": 'maka',
+  "Ryż": 'makaron',
+  "Spaghetti": 'makaron',
+  "Rurki": 'makaron',
+  "makaron rosołowy": 'makaron',
+  "Wstążki": 'makaron',
+  "Kasza jęczmienna": 'makaron',
+  "Pęczak": 'makaron',
+  "Gryczana": 'makaron',
+  "Kasza manna": 'makaron',
+  "Piwo": 'napoje',
+  "Spirytus": 'napoje',
+  "Sok pomarańczowy": 'napoje',
+  "Bułki": 'pieczywo',
+  "Chleb": 'pieczywo',
+  "Bułka tarta": 'pieczywo',
+  "Papier toaletowy": 'chemia',
+  "Ręczniki": 'chemia',
+  "Kwiatki do kibla": 'chemia',
+  "Tabletki zmywarka": 'chemia',
+  "chusteczki 100": 'chemia',
+  "chusteczki 10x10": 'chemia',
+  "Szpinak mrożony": 'mrozonki',
+  "Mix warzyw": 'mrozonki',
+  "Brokuł mrożony": 'mrozonki',
+  "fasolka mrozona": 'mrozonki',
+  "pizza": 'mrozonki',
+  "pierogi": 'mrozonki',
+  "mielone": 'mieso',
+  "karkówka": 'mieso',
+  "schab": 'mieso',
+  "kurczak pierś": 'mieso',
+  "porcje rosołowe": 'mieso',
+  "szynka": 'mieso',
+};
+
+describe('wbudowane kategorie i słownik', () => {
+  it('każdy produkt z planu ma kategorię uzgodnioną z użytkownikiem', () => {
+    const d = starterList();
+    const wrong: string[] = [];
+    const want = new Map(Object.entries(PLAN_CATS).map(([k, v]) => [k.toLowerCase(), v]));
+    for (const p of Object.values(d.products!)) if (want.get(p.name.toLowerCase()) !== p.cat) wrong.push(`${p.name}: ${p.cat} ≠ ${want.get(p.name.toLowerCase())}`);
+    expect(wrong).toEqual([]);
+    expect(Object.keys(d.products!)).toHaveLength(110);
+  });
+
+  it('słownik: inne nazwy, literówki, nowe produkty', () => {
+    let d = starterList();
+    const pid = (n: string) => findProduct(d, n)!;
+    expect(resolveProduct(d, 'kartofle')).toBe(pid('Ziemniaki'));
+    expect(resolveProduct(d, 'pomidr')).toBe(pid('Pomidory'));
+    expect(resolveProduct(d, 'ser biały')).toBe(pid('Twaróg'));
+    expect(resolveProduct(d, 'ketchup')).toBe(pid('Keczup'));
+    expect(resolveProduct(d, 'mlekko')).toBe(pid('Mleko świeże'));
+    expect(resolveProduct(d, 'ser żółty w kosce')).toBe(pid('Ser żółty w kostce'));
+    // pomidory ≠ pomidorki, mąka ≠ makaron, cukier ≠ cukinia
+    expect(resolveProduct(d, 'pomidorki')).toBe(pid('Pomidorki'));
+    expect(sameWord('maka', 'makaron')).toBe(false);
+    expect(sameWord('cukier', 'cukinia')).toBe(false);
+    expect(sameWord('maka', 'maki')).toBe(true);
+    // nowe produkty dostają kategorię i główną nazwę ze słownika
+    d = add(d, 'masło orzechowe, mleko owsiane, rukola, paluszki rybne, szprotki, krakowska, kiełbasa');
+    const cat = (n: string) => d.products![findProduct(d, n)!]?.cat;
+    expect(cat('masło orzechowe')).toBe('sloiki');
+    expect(cat('mleko owsiane')).toBe('sloiki');
+    expect(cat('rukola')).toBe('warzywa');
+    expect(cat('paluszki rybne')).toBe('mrozonki');
+    expect(cat('szprotki')).toBe('sloiki');
+    expect(cat('krakowska')).toBe('wedlinyb');
+    expect(cat('kiełbasa')).toBe('mieso');
+    expect(findProduct(d, 'masło orzechowe')).not.toBe(pid('Masło'));
+    const e = emptyList();
+    expect(addEntry(e, parseEntry(e, 'kartofle 2 kg'))!.writes[0].value).toMatchObject({ name: 'Ziemniaki', cat: 'warzywa' });
+    expect(guessStores(e, undefined, 'krakowska')).toEqual(['biedronka']);
+    expect(guessStores(e, undefined, 'musli')).toEqual(['internet', 'biedronka']);
+  });
+
+  it('produkt spoza planu trafia do alejki ze swoją kategorią; sklep bez planu – grupy kategorii', () => {
+    let d = add(starterList(), 'rukola, płyn do naczyń, coś dziwnego');
+    const secs = storeView(d, 'biedronka');
+    const where = (n: string) => secs.find((s) => s.rows.some((r) => r.name === n))?.name;
+    expect(where('Rukola')).toBe(where('Ziemniaki') ?? 'Alejka 1');
+    expect(where('Płyn do naczyń')).toBe(layoutOf(d, 'biedronka').find((s) => s.items.includes(findProduct(d, 'Papier toaletowy')!))!.name);
+    expect(where('Coś dziwnego')).toBe('Pozostałe');
+    d = add(d, 'pietruszka @warzywniak, banany @warzywniak');
+    const w = storeView(d, 'warzywniak');
+    expect(w.map((s) => s.name)).toEqual(['Warzywa i owoce']);
+    expect(w[0].rows.map((r) => r.name).sort()).toEqual(['Banany', 'Pietruszka', 'Rukola']);
+  });
+
+  it('starsza lista dostaje nowe kategorie', () => {
+    let d = add(emptyList(), 'kiełbasa ogniskowa, płatki owsiane, jogurt');
+    // tak wyglądała lista przed 10.12
+    d = { ...d, meta: { created: 1 }, cats: { warzywa: d.cats!.warzywa, mieso: d.cats!.mieso, maka: { ...d.cats!.maka, name: 'Mąka i płatki' } } };
+    for (const p of Object.values(d.products!)) delete p.cat;
+    d.products![findProduct(d, 'kiełbasa ogniskowa')!].cat = 'mieso';
+    d = apply(d, migrateCats(d));
+    expect(Object.keys(d.cats!)).toHaveLength(15);
+    expect(d.cats!.maka.name).toBe('Mąka i cukier');
+    expect(d.products![findProduct(d, 'kiełbasa ogniskowa')!].cat).toBe('wedlinyb');
+    expect(d.products![findProduct(d, 'płatki owsiane')!].cat).toBe('platki');
+    expect(d.products![findProduct(d, 'jogurt')!].cat).toBe('nabial');
+    expect(migrateCats(d)).toEqual([]);
   });
 });

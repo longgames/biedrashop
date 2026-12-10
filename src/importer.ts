@@ -199,7 +199,7 @@ export function applyImport(d: ListData, plan: ImportPlan, now = Date.now()): Wr
     const ids: string[] = [];
     const gaps: string[] = [];
     for (const p of sec.products) {
-      const r = ensureProduct(work, p.name, now);
+      const r = ensureProduct(work, p.name, now, true);
       for (const x of r.writes) {
         w.push(x);
         work.products![r.pid] = x.value as never;
