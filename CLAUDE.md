@@ -42,7 +42,11 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
   (z Dominionka), `config.ts` (`LIST_DB` – adres bazy; pusty = tylko to urządzenie).
 - `src/ui/` – `App.tsx` (zakładki: dół na telefonie, góra na komputerze ≥900 px), `AddScreen.tsx`, `ShopScreen.tsx`,
   `PlannerScreen.tsx`, `SharePanel.tsx`, `common.tsx` (okienka z Esc, `ConfirmButton`, kolory sklepów).
-- Firebase: `firebase/database.rules.json` (zmiany reguł trzeba opublikować w konsoli Firebase).
+- Firebase: projekt `zakupownik-1807a`, baza https://zakupownik-1807a-default-rtdb.europe-west1.firebasedatabase.app
+  (`LIST_DB` w `src/sync/config.ts`). Reguły: `firebase/database.rules.json` – użytkownik opublikował je 10.12; każdą zmianę
+  reguł trzeba wkleić w konsoli Firebase (Realtime Database → Reguły). Środowisko chmurowe „biedrashop” ma dostęp do tego hosta.
+  Zapis testowych danych do prawdziwej bazy tylko za zgodą użytkownika, i od razu je usuwać. Sprawdzone 10.12: dwa urządzenia
+  widzą tę samą listę (Playwright przez `HTTPS_PROXY`).
 
 ## Polecenia
 
