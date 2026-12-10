@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "lists": {
+      "$list": {
+        ".read": "$list.matches(/^[a-z0-9]{20,40}$/)",
+        ".write": "$list.matches(/^[a-z0-9]{20,40}$/)"
+      }
+    }
+  }
+}
