@@ -38,7 +38,7 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
 - Nowoczesny, lekki: prostokątne przyciski z lekko zaokrąglonymi rogami (8 px; karty 10 px, okienka 14 px), cienkie linie,
   ikony kreską (`src/ui/icons.tsx`), bez emoji w przyciskach. Na telefonie dolny pasek z „pigułką” za aktywną ikoną.
 - Palety kolorów (`src/theme.ts`, CSS `[data-palette=…]` w `styles.css` – nie `data-theme`, bo ten atrybut ustawia podgląd claude.ai):
-  Szałwia (domyślna), Ocean, Grafit, Terakota, Noc (ciemna). Wybór w Planer → Wygląd, zapamiętany na urządzeniu.
+  Szałwia (domyślna), Ocean, Grafit, Terakota, Noc (ciemna), Granat (ciemna niebieska). Wybór w Planer → Wygląd, zapamiętany na urządzeniu.
   Porównanie palet dla użytkownika: https://claude.ai/artifact/K3r2RAE9SNFuCcR1heeWkM – czekamy na wybór domyślnej.
 - Kolory sklepów (Biedronka czerwony, Szubryt brąz, Warzywniak zielony, Internet niebieski) niezależne od palety.
 - Kartka do druku zawsze biała.

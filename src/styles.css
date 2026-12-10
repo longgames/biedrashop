@@ -50,6 +50,15 @@
   --shadow: none;
   color-scheme: dark;
 }
+[data-palette='granat'] {
+  --bg: #0b1322; --card: #142036; --ink: #e6edf9; --muted: #8fa0bd; --line: #24324d; --sunk: #1b2942; --soft: #18253d;
+  --accent: #5ea2ff; --accent-ink: #06142b; --accent-soft: #17325c;
+  --head-bg: #0e1729; --head-ink: #e6edf9; --head-accent: #7cb5ff;
+  --hl: #1c3157; --hl-line: #3d6bb3;
+  --danger: #ff6b6b; --danger-soft: #3a1c24; --warn: #f0c14b; --warn-soft: #2e2a1c;
+  --shadow: none;
+  color-scheme: dark;
+}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
@@ -252,7 +261,7 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 14px 14
   display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
   animation: up .2s ease;
 }
-[data-palette='noc'] .toast { background: #e8ecef; color: #0f1216; }
+[data-palette='noc'] .toast, [data-palette='granat'] .toast { background: #e8ecef; color: #0f1216; }
 .toast .btn { color: #f5c451; padding: 4px 8px; box-shadow: none; }
 @media (min-width: 900px) { .toast { bottom: 24px; } }
 
@@ -434,5 +443,6 @@ blockquote { margin: 8px 0; padding-left: 10px; border-left: 3px solid var(--lin
 }
 
 /* ciemna paleta: kolory sklepów jaśniejsze, żeby były czytelne */
-[data-palette='noc'] .chip.store:not(.on), [data-palette='noc'] .store-tag { color: color-mix(in srgb, var(--sc) 55%, white); }
+[data-palette='noc'] .chip.store:not(.on), [data-palette='noc'] .store-tag,
+[data-palette='granat'] .chip.store:not(.on), [data-palette='granat'] .store-tag { color: color-mix(in srgb, var(--sc) 55%, white); }
 .aisle-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

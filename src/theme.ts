@@ -15,6 +15,7 @@ export const THEMES: Theme[] = [
   { id: 'grafit', name: 'Grafit', bar: '#1c1f24', swatch: ['#f2f2f0', '#ffffff', '#1c1f24', '#1c1f24'] },
   { id: 'terakota', name: 'Terakota', bar: '#fbf8f4', swatch: ['#fbf8f4', '#ffffff', '#c2511f', '#fbf8f4'] },
   { id: 'noc', name: 'Noc', bar: '#14171c', swatch: ['#0f1216', '#1a1e24', '#3ddc97', '#14171c'] },
+  { id: 'granat', name: 'Granat', bar: '#0e1729', swatch: ['#0b1322', '#142036', '#5ea2ff', '#0e1729'] },
 ];
 
 const KEY = 'zakupownik-theme';
