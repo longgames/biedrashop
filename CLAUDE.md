@@ -9,7 +9,8 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
 - Trzy tryby: **Dodaj** (domyślny, ekran startowy), **Kup**, **Planer** (tryb administratora).
 - Dodawanie ma być maksymalnie szybkie: jedno pole, Enter, kilka produktów po przecinku. Lista „Do kupienia”: przełącznik
   „Kolejność dodania” (najnowsze na górze) / „A–Z”, wybór zapamiętany na urządzeniu. Sama nazwa („jajka”) = „trzeba kupić”,
-  ilość opcjonalna (podpowiedź „zwykle N” z historii).
+  ilość opcjonalna (podpowiedź „zwykle N” z historii). Komputer: TAB dokańcza wpis pierwszą podpowiedzią (znaczek „Tab”
+  na podpowiedzi, Enter dodaje); na telefonie bez zmian.
 - Domyślne sklepy: Biedronka, Szubryt, Warzywniak, Internet. Gdy nic nie wiadomo – Biedronka.
   Domyślne kategorie: warzywa i owoce → Biedronka + Warzywniak; mięso i wędliny → Szubryt; mąka, płatki owsiane → Internet + Biedronka.
   Kolejność zgadywania sklepu (`guessStores` w `guess.ts`): sklepy przy produkcie (planer / ostatni ręczny wybór) → plan sklepu

@@ -79,12 +79,22 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
     input.current?.focus();
   };
 
-  const pick = (pid: string, qty?: number) => {
+  const completed = (pid: string, qty?: number) => {
     const name = d.products?.[pid]?.name ?? '';
     const before = splitEntries(text).slice(0, -1);
     const extra = preview?.qty !== undefined ? ` ${preview.qty}${preview.unit ? ' ' + preview.unit : ''}` : qty ? ` ${qty}` : '';
     const st = preview?.stores?.length ? ' ' + preview.stores.map((s) => '@' + s).join(' ') : '';
-    submit([...before, name + extra + st].join(', '));
+    return [...before, name + extra + st].join(', ');
+  };
+  const pick = (pid: string, qty?: number) => submit(completed(pid, qty));
+  // TAB (komputer): dokończ wpis pierwszą podpowiedzią, bez dodawania – Enter doda
+  const tabPid = preview?.name ? suggestions[0]?.[0] : undefined;
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Tab' || e.shiftKey || !tabPid) return;
+    const next = completed(tabPid);
+    if (next === text) return;
+    e.preventDefault();
+    setText(next);
   };
 
   const shown = filter ? items.filter(([, it]) => csv(it.stores).includes(filter)) : items;
@@ -111,6 +121,7 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
             className="add-input"
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
             placeholder="Czego brakuje? np. jajka 10"
             autoFocus
             enterKeyHint="done"
@@ -143,7 +154,13 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
             {suggestions.map(([pid, p]) => {
               const sq = suggestQty(d, pid);
               return (
-                <button type="button" key={pid} className={'chip' + (onList.has(pid) ? ' on-list' : '')} onClick={() => pick(pid)}>
+                <button
+                  type="button"
+                  key={pid}
+                  className={'chip' + (onList.has(pid) ? ' on-list' : '') + (pid === tabPid ? ' tab-first' : '')}
+                  onClick={() => pick(pid)}
+                  title={pid === tabPid ? 'Tab – dokończ, Enter – dodaj' : undefined}
+                >
                   {p.name}
                   {(() => {
                     const q = norm(preview?.name ?? '');
@@ -153,6 +170,7 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
                   })()}
                   {sq && preview?.qty === undefined ? <span className="muted"> · {fmtQty(sq.qty, sq.unit)}</span> : null}
                   {onList.has(pid) ? ' ✓' : ''}
+                  {pid === tabPid && <kbd className="tab-key">Tab</kbd>}
                 </button>
               );
             })}
