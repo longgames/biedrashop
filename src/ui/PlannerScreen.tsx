@@ -17,6 +17,7 @@ import { ensureProduct, setLayout, setProduct, deleteProduct, addStore, deleteSt
 import { readXlsx, readCsv, gridToSections, applyImport, type ImportSection, type Sheet as XSheet } from '../importer';
 import { ConfirmButton, Sheet, StoreToggles, storeColor, type Ctx } from './common';
 import { SharePanel } from './SharePanel';
+import { guessStores } from '../guess';
 import { BIEDRONKA_PLAN } from '../defaults';
 
 type Tab = 'layout' | 'products' | 'stores' | 'import' | 'share';
@@ -95,6 +96,7 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
     save([...clone(), { id: newId(6), name: `Alejka ${layout.length + 1}`, items: [] }]);
     setRenaming(layout.length);
   };
+  const [editPid, setEditPid] = useState<string | null>(null);
   const [ins, setIns] = useState<{ sec: number; at: number; newGroup?: boolean } | null>(null);
 
   /** Nowy produkt w alejce: `at` = miejsce (domyślnie koniec), `newGroup` = z odstępem przed nim (nowa grupa). */
@@ -126,12 +128,12 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
     .filter(([pid, p]) => !inLayout.has(pid) && (csv(p.stores).includes(sid) || Object.values(d.items ?? {}).some((it) => it.p === pid && !it.bought && csv(it.stores).includes(sid))))
     .sort((a, b) => a[1].name.localeCompare(b[1].name, 'pl'));
 
-  const s = sel && layout[sel.sec] ? sel : null;
+  const s = sel && layout[sel.sec]?.items[sel.idx] ? sel : null;
   return (
     <div className="layout-editor">
       <StorePicker d={d} value={sid} onChange={(v) => (setStore(v), setSel(null))} />
       <p className="muted small">
-        Alejki ułożone w kolejności przejścia przez sklep. Stuknij produkt, żeby go przesunąć; na komputerze możesz też przeciągać.
+        Alejki ułożone w kolejności przejścia przez sklep. Stuknij produkt, żeby go przesunąć albo edytować (nazwa, sklepy, kategoria); na komputerze możesz też przeciągać, a dwuklik otwiera edycję.
         {layout.length === 0 && ' Ten sklep nie ma jeszcze planu – lista będzie w kolejności dodania.'}
       </p>
       {s && (
@@ -172,6 +174,9 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
               </option>
             ))}
           </select>
+          <button className="btn" onClick={() => setEditPid(layout[s.sec].items[s.idx])}>
+            ✎ Edytuj
+          </button>
           <button
             className="btn"
             disabled={s.idx === 0}
@@ -313,6 +318,8 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
                   onDrop={(e) => onDrop(e, { sec: si, idx: pi })}
                   className={(s && s.sec === si && s.idx === pi ? 'sel' : '') + (pi > 0 && sec.gaps?.includes(pid) ? ' gap' : '')}
                   onClick={() => setSel(s && s.sec === si && s.idx === pi ? null : { sec: si, idx: pi })}
+                  onDoubleClick={() => setEditPid(pid)}
+                  title="Stuknij: przesuń / edytuj · dwuklik: edytuj"
                 >
                   {productName(d, pid)}
                 </li>
@@ -346,6 +353,7 @@ function LayoutEditor({ ctx }: { ctx: Ctx }) {
           + Dodaj alejkę / grupę
         </button>
       </div>
+      {editPid && d.products?.[editPid] && <ProductSheet ctx={ctx} pid={editPid} focusName onClose={() => setEditPid(null)} />}
       {unplaced.length > 0 && layout.length > 0 && (
         <div className="unplaced">
           <h3>Produkty tego sklepu spoza planu</h3>
@@ -474,10 +482,25 @@ function Products({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function ProductSheet({ ctx, pid, onClose }: { ctx: Ctx; pid: string; onClose: () => void }) {
+function ProductSheet({ ctx, pid, onClose: close, focusName }: { ctx: Ctx; pid: string; onClose: () => void; focusName?: boolean }) {
   const { d, apply } = ctx;
   const p = d.products![pid];
   const [name, setName] = useState(p.name);
+  const saveName = () => {
+    const t = name.trim();
+    if (!t || t === p.name) return;
+    const other = findProduct(d, t);
+    if (other && other !== pid) {
+      ctx.toast(`Produkt „${d.products![other].name}” już istnieje`);
+      setName(p.name);
+      return;
+    }
+    apply(setProduct(d, pid, { name: t }));
+  };
+  const onClose = () => {
+    saveName();
+    close();
+  };
   const where = storesSorted(d)
     .filter(([sid]) => layoutOf(d, sid).some((s) => s.items.includes(pid)))
     .map(([sid, s]) => `${s.name}: ${layoutOf(d, sid).find((x) => x.items.includes(pid))!.name}`);
@@ -493,7 +516,7 @@ function ProductSheet({ ctx, pid, onClose }: { ctx: Ctx; pid: string; onClose: (
             confirm="Usunąć wszędzie?"
             onConfirm={() => {
               apply(deleteProduct(d, pid));
-              onClose();
+              close();
             }}
           />
           <button className="btn primary" onClick={onClose}>
@@ -507,16 +530,22 @@ function ProductSheet({ ctx, pid, onClose }: { ctx: Ctx; pid: string; onClose: (
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          onBlur={() => {
-            const t = name.trim();
-            const other = t ? findProduct(d, t) : undefined;
-            if (t && t !== p.name && (!other || other === pid)) apply(setProduct(d, pid, { name: t }));
-          }}
+          onBlur={saveName}
+          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+          autoFocus={focusName}
+          onFocus={(e) => focusName && e.target.select()}
         />
       </label>
       <div className="field">
-        <span>Kupować w (puste = według kategorii)</span>
-        <StoreToggles d={d} value={p.stores ?? ''} min={0} onChange={(v) => apply(setProduct(d, pid, { stores: v }))} />
+        <span>Kupować w</span>
+        <StoreToggles d={d} value={p.stores || guessStores(d, pid, p.name).join(',')} onChange={(v) => apply(setProduct(d, pid, { stores: v }))} />
+        {p.stores ? (
+          <button className="chip small" style={{ alignSelf: 'flex-start' }} onClick={() => apply(setProduct(d, pid, { stores: '' }))}>
+            ↺ Automatycznie (wg planu sklepu i kategorii)
+          </button>
+        ) : (
+          <span className="muted small">Ustalone automatycznie (plan sklepu i kategoria). Zmiana zapisze wybór na stałe.</span>
+        )}
       </div>
       <div className="field">
         <span>Kategoria</span>

@@ -21,6 +21,8 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
   `src/defaults.ts` (`BIEDRONKA_PLAN`, `starterList`), przycisk „Przywróć domyślny plan Biedronki” w Planer → Import.
 - Planer → Plan sklepu: w każdej przerwie między grupami pasek „+” – produkt dopisany tam trafia na koniec grupy powyżej
   (pole zostaje otwarte na kolejne); pod kolumną „+ produkt” (koniec ostatniej grupy) i „+ nowa grupa (z odstępem)”.
+- Edycja produktu z planu: stuknięcie → pasek → „✎ Edytuj” (albo dwuklik) → `ProductSheet` (nazwa – zapis na Enter/blur/zamknięcie,
+  także Esc; sklepy pokazują stan rzeczywisty z `guessStores`, „↺ Automatycznie” czyści ręczny wybór; kategoria; usunięcie).
 - Sklepy produktu z planu = sklepy planu ∪ sklepy kategorii (ziemniaki: Biedronka + Warzywniak; mąka: Biedronka + Internet).
   Kategoria ma słowa wykluczające (`not`: mrożonki, krojone, suszone… to nie świeże warzywa). Zdrobnienie to inny produkt
   (pomidory ≠ pomidorki – `sameWord`).
