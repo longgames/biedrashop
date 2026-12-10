@@ -19,8 +19,9 @@ import { ConfirmButton, Sheet, StoreToggles, storeColor, type Ctx } from './comm
 import { SharePanel } from './SharePanel';
 import { guessStores } from '../guess';
 import { BIEDRONKA_PLAN } from '../defaults';
+import { THEMES, applyTheme, loadTheme } from '../theme';
 
-type Tab = 'layout' | 'products' | 'stores' | 'import' | 'share';
+type Tab = 'layout' | 'products' | 'stores' | 'import' | 'share' | 'look';
 
 export function PlannerScreen({ ctx }: { ctx: Ctx }) {
   const [tab, setTab] = useState<Tab>('layout');
@@ -34,6 +35,7 @@ export function PlannerScreen({ ctx }: { ctx: Ctx }) {
             ['stores', 'Sklepy'],
             ['import', 'Import'],
             ['share', 'Rodzina'],
+            ['look', 'Wygląd'],
           ] as [Tab, string][]
         ).map(([id, label]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
@@ -46,6 +48,7 @@ export function PlannerScreen({ ctx }: { ctx: Ctx }) {
       {tab === 'stores' && <StoresEditor ctx={ctx} />}
       {tab === 'import' && <ImportPanel ctx={ctx} done={() => setTab('layout')} />}
       {tab === 'share' && <SharePanel ctx={ctx} />}
+      {tab === 'look' && <LookPanel />}
     </div>
   );
 }
@@ -845,6 +848,38 @@ function ImportPanel({ ctx, done }: { ctx: Ctx; done: () => void }) {
           </button>
         </>
       )}
+    </div>
+  );
+}
+
+// ---------- wygląd ----------
+
+function LookPanel() {
+  const [cur, setCur] = useState(loadTheme);
+  return (
+    <div className="look">
+      <h3>Paleta kolorów</h3>
+      <p className="muted small">Wybór dotyczy tego urządzenia. Kolory sklepów (Biedronka, Szubryt…) zostają bez zmian.</p>
+      <div className="palettes">
+        {THEMES.map((t) => (
+          <button
+            key={t.id}
+            className={'palette' + (cur === t.id ? ' on' : '')}
+            onClick={() => {
+              applyTheme(t.id);
+              setCur(t.id);
+            }}
+          >
+            <span className="sw">
+              {t.swatch.map((c, i) => (
+                <span key={i} style={{ background: c }} />
+              ))}
+            </span>
+            {t.name}
+            {cur === t.id ? ' ✓' : ''}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

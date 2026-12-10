@@ -33,6 +33,16 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
 - Wspólna lista: cała rodzina, link `#lista=<id>` jak pokój w grze, bez logowania. Adres zawsze zawiera link listy
   (iPhone instaluje aplikację z bieżącego adresu z osobną pamięcią).
 
+## Wygląd (ustalony z użytkownikiem 10.12)
+
+- Nowoczesny, lekki: prostokątne przyciski z lekko zaokrąglonymi rogami (8 px; karty 10 px, okienka 14 px), cienkie linie,
+  ikony kreską (`src/ui/icons.tsx`), bez emoji w przyciskach. Na telefonie dolny pasek z „pigułką” za aktywną ikoną.
+- Palety kolorów (`src/theme.ts`, CSS `[data-palette=…]` w `styles.css` – nie `data-theme`, bo ten atrybut ustawia podgląd claude.ai):
+  Szałwia (domyślna), Ocean, Grafit, Terakota, Noc (ciemna). Wybór w Planer → Wygląd, zapamiętany na urządzeniu.
+  Porównanie palet dla użytkownika: https://claude.ai/artifact/K3r2RAE9SNFuCcR1heeWkM – czekamy na wybór domyślnej.
+- Kolory sklepów (Biedronka czerwony, Szubryt brąz, Warzywniak zielony, Internet niebieski) niezależne od palety.
+- Kartka do druku zawsze biała.
+
 ## Architektura
 
 - `src/model.ts` – typy (`ListData`: stores, cats, products, layouts, items, hist, notes), domyślne sklepy/kategorie,

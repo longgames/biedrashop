@@ -5,6 +5,7 @@ import { buy, unbuy, applyOutcome, addNote } from '../ops';
 import { parseNotes, describeOutcome, type Outcome } from '../notes';
 import { storeView, fullSheet, type ViewRow } from '../shopview';
 import { Sheet, Stepper, storeColor, type Ctx } from './common';
+import { IconCheckList, IconNote, IconPrint } from './icons';
 
 type Mode = 'shop' | 'print' | 'after';
 
@@ -39,13 +40,13 @@ export function ShopScreen({ ctx }: { ctx: Ctx }) {
       </div>
       <div className="seg no-print" role="tablist">
         <button className={mode === 'print' ? 'on' : ''} onClick={() => setMode('print')}>
-          🖨 Drukuj
+          <IconPrint size={18} /> Drukuj
         </button>
         <button className={mode === 'shop' ? 'on' : ''} onClick={() => setMode('shop')}>
-          🛒 W sklepie
+          <IconCheckList size={18} /> W sklepie
         </button>
         <button className={mode === 'after' ? 'on' : ''} onClick={() => setMode('after')}>
-          ✎ Po zakupach
+          <IconNote size={18} /> Po zakupach
         </button>
       </div>
       {sid && mode === 'print' && <PrintView ctx={ctx} store={sid} />}
@@ -203,7 +204,7 @@ function PrintView({ ctx, store }: { ctx: Ctx; store: string }) {
           Cała lista sklepu (potrzebne pogrubione, z miejscem na ilość)
         </label>
         <button className="btn primary" onClick={() => window.print()} disabled={!full && !count}>
-          🖨 Drukuj
+          <IconPrint size={18} /> Drukuj
         </button>
       </div>
       <div className={'paper' + (full ? ' full' : '')}>

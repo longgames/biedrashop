@@ -8,6 +8,7 @@ import { useList, type Ctx } from './common';
 import { AddScreen } from './AddScreen';
 import { ShopScreen } from './ShopScreen';
 import { PlannerScreen } from './PlannerScreen';
+import { IconCart, IconPlan, IconPlus } from './icons';
 
 type Tab = 'add' | 'shop' | 'plan';
 
@@ -132,15 +133,15 @@ function TabButtons({ tab, setTab, count }: { tab: Tab; setTab: (t: Tab) => void
   return (
     <>
       <button className={tab === 'add' ? 'on' : ''} onClick={() => setTab('add')}>
-        <span className="ti">＋</span>
+        <span className="ti"><IconPlus size={22} /></span>
         <span>Dodaj</span>
       </button>
       <button className={tab === 'shop' ? 'on' : ''} onClick={() => setTab('shop')}>
-        <span className="ti">🛒</span>
+        <span className="ti"><IconCart size={22} /></span>
         <span>Kup{count ? <span className="badge">{count}</span> : null}</span>
       </button>
       <button className={tab === 'plan' ? 'on' : ''} onClick={() => setTab('plan')}>
-        <span className="ti">☰</span>
+        <span className="ti"><IconPlan size={22} /></span>
         <span>Planer</span>
       </button>
     </>
