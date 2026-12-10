@@ -10,16 +10,16 @@ export interface Theme {
 }
 
 export const THEMES: Theme[] = [
+  { id: 'granat', name: 'Granat', bar: '#213459', swatch: ['#1d2e4f', '#283d66', '#74b3ff', '#213459'] },
   { id: 'szalwia', name: 'Szałwia', bar: '#ffffff', swatch: ['#f4f6f3', '#ffffff', '#1f7a52', '#ffffff'] },
   { id: 'ocean', name: 'Ocean', bar: '#ffffff', swatch: ['#f3f6fb', '#ffffff', '#2563eb', '#ffffff'] },
   { id: 'grafit', name: 'Grafit', bar: '#1c1f24', swatch: ['#f2f2f0', '#ffffff', '#1c1f24', '#1c1f24'] },
   { id: 'terakota', name: 'Terakota', bar: '#fbf8f4', swatch: ['#fbf8f4', '#ffffff', '#c2511f', '#fbf8f4'] },
   { id: 'noc', name: 'Noc', bar: '#14171c', swatch: ['#0f1216', '#1a1e24', '#3ddc97', '#14171c'] },
-  { id: 'granat', name: 'Granat', bar: '#213459', swatch: ['#1d2e4f', '#283d66', '#74b3ff', '#213459'] },
 ];
 
 const KEY = 'zakupownik-theme';
-export const DEFAULT_THEME = 'szalwia';
+export const DEFAULT_THEME = 'granat';
 
 export function loadTheme(): string {
   try {
