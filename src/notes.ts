@@ -3,6 +3,7 @@
 // Wynik to propozycja – użytkownik ją ogląda, poprawia i akceptuje.
 import { matchAt, namesOf, words, type Item, type ListData } from './model';
 import { parseNumber, parseUnit } from './guess';
+import { dictLookup } from './dictionary';
 
 export type Outcome = { kind: 'bought' } | { kind: 'missing' } | { kind: 'partial'; qty: number };
 
@@ -71,7 +72,12 @@ export function parseNotes(d: ListData, items: [string, Item][], text: string): 
   const toks = tokenize(text);
   // nazwa produktu i jego odpowiedniki („twaróg” = „ser biały”)
   const names = items
-    .flatMap(([id, it]) => namesOf(d.products?.[it.p]).map((n) => ({ id, it, w: words(n) })))
+    .flatMap(([id, it]) => {
+      const p = d.products?.[it.p];
+      // też nazwy ze słownika: „herbaty” = Herbata czarna, „mleka” = Mleko świeże
+      const all = new Set([...namesOf(p), ...(p ? dictLookup(p.name)?.names ?? [] : [])]);
+      return [...all].map((n) => ({ id, it, w: words(n) }));
+    })
     .filter((x) => x.w.length);
   // dłuższe nazwy najpierw („mleko kokosowe” przed „mleko”)
   names.sort((a, b) => b.w.length - a.w.length);

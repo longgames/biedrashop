@@ -65,6 +65,8 @@ function InStore({ ctx, store }: { ctx: Ctx; store: string }) {
   const [partial, setPartial] = useState<ViewRow | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const secs = storeView(d, store, { alpha });
+  // przełącznik A→Z przy pierwszej grupie spoza planu (Pozostałe albo kategorie w sklepie bez planu)
+  const sortAt = secs.find((s) => s.id === '_inne' || s.id.startsWith('cat-'))?.id;
   const left = secs.reduce((n, s) => n + s.rows.filter((r) => !r.bought).length, 0);
   const done = secs.reduce((n, s) => n + s.rows.filter((r) => r.bought).length, 0);
   const shown = only ? secs.filter((s) => s.id === only) : secs;
@@ -121,7 +123,7 @@ function InStore({ ctx, store }: { ctx: Ctx; store: string }) {
                 <span className="caret">{isCol ? '▸' : '▾'}</span> {s.name}
                 <span className="muted"> {todo ? todo : '✓'}</span>
               </button>
-              {s.id === '_inne' && (
+              {s.id === sortAt && (
                 <button className="chip small" onClick={() => setAlpha(!alpha)}>
                   {alpha ? 'A→Z' : 'wg dodania'}
                 </button>
