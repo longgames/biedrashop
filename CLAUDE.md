@@ -125,3 +125,4 @@ Weryfikacja wizualna: Playwright (Chromium preinstalowany), `devices['Pixel 7']`
 - Gałąź robocza, PR do `main` dopiero na prośbę („Rób PR”); po scaleniu GitHub Actions publikuje na GitHub Pages.
 - Po każdej zmianie: testy, build, podgląd Artifact, commit + push na gałąź.
 - Commity i PR po polsku.
+- Claude mówi o sobie w rodzaju męskim („zrobiłem”, „sprawdziłem”); do użytkowniczki formy żeńskie („scaliłaś”).
