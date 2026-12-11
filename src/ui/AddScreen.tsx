@@ -1,6 +1,8 @@
 // Tryb „Dodaj” – szybkie dopisywanie brakujących produktów (ekran startowy).
 import { useMemo, useRef, useState } from 'react';
 import { aliasesOf, namesOf, csv, plural, fmtQty, norm, openItems, productName, storesSorted, catsSorted, type Item } from '../model';
+import { PickList } from './PickList';
+import { IconCheckList, IconKeyboard } from './icons';
 import { parseEntry, splitEntries, guessStores, suggestQty, resolveProduct } from '../guess';
 import { addEntry, removeItem, updateItem, setProduct } from '../ops';
 import { ConfirmButton, Sheet, Stepper, StoreTag, StoreToggles, UNITS, storeColor, type Ctx } from './common';
@@ -9,6 +11,8 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
   const { d, apply, toast } = ctx;
   const [text, setText] = useState('');
   const [filter, setFilter] = useState<string>('');
+  // sposób dodawania: wpisywanie (domyślnie) albo zaznaczanie na liście sklepu
+  const [mode, setMode] = useState<'type' | 'list'>('type');
   const [edit, setEdit] = useState<string | null>(null);
   const [order, setOrderState] = useState<'added' | 'alpha'>(() => {
     try {
@@ -106,8 +110,28 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
   const pvStores: string[] = !preview?.name ? [] : (preview.stores ?? (pvExisting ? csv(pvExisting.stores) : guessStores(d, pvPid, preview.name)));
   const pvSug = pvPid && preview?.qty === undefined ? suggestQty(d, pvPid) : undefined;
 
+  const modeSeg = (
+    <div className="seg add-mode" role="tablist" aria-label="Sposób dodawania">
+      <button role="tab" className={mode === 'type' ? 'on' : ''} aria-selected={mode === 'type'} onClick={() => setMode('type')}>
+        <IconKeyboard size={17} /> Wpisz
+      </button>
+      <button role="tab" className={mode === 'list' ? 'on' : ''} aria-selected={mode === 'list'} onClick={() => setMode('list')}>
+        <IconCheckList size={17} /> Z listy
+      </button>
+    </div>
+  );
+
+  if (mode === 'list')
+    return (
+      <div className="screen add-screen">
+        {modeSeg}
+        <PickList ctx={ctx} />
+      </div>
+    );
+
   return (
     <div className="screen add-screen">
+      {modeSeg}
       <form
         className="add-box"
         onSubmit={(e) => {

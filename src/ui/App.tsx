@@ -98,7 +98,7 @@ export function App() {
       <header className="top no-print">
         <h1>
           <img src="./icons/favicon-32.png" alt="" width="24" height="24" />
-          Zakupownik
+          <span className="app-name">Zakupownik</span>
         </h1>
         <nav className="tabs">
           <TabButtons tab={tab} setTab={setTab} count={count} />
@@ -115,9 +115,6 @@ export function App() {
         {tab === 'shop' && <ShopScreen ctx={ctx} />}
         {tab === 'plan' && <PlannerScreen ctx={ctx} />}
       </main>
-      <nav className="bottom-tabs no-print">
-        <TabButtons tab={tab} setTab={setTab} count={count} />
-      </nav>
       {toastMsg && (
         <div className="toast no-print" key={toastMsg.key}>
           <span>{toastMsg.msg}</span>
