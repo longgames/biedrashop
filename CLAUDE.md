@@ -95,6 +95,24 @@ Podgląd dla użytkownika (ten sam link przy każdej publikacji): https://claude
 
 Weryfikacja wizualna: Playwright (Chromium preinstalowany), `devices['Pixel 7']` i okno 1280×800; zrzuty oglądać przed zgłoszeniem.
 
+## Strona i sprawdzanie po scaleniu
+
+- Opublikowana aplikacja: https://longgames.github.io/biedrashop/ (GitHub Pages, workflow `.github/workflows/pages.yml`
+  buduje `npm run build` po każdym pushu na `main`; status: `gh api repos/longgames/biedrashop/actions/runs`).
+- Środowisko „biedrashop” ma dozwolone hosty: baza Firebase i `longgames.github.io`.
+- Sprawdzając stronę Playwrightem (proxy z `HTTPS_PROXY`), blokować bazę (`ctx.route(/firebasedatabase\.app/, r => r.abort())`):
+  samo otwarcie strony zakłada nową listę w prawdziwej bazie. Gdy jednak powstanie – od razu usunąć (`curl -X DELETE …/lists/<id>.json`).
+- Inne podglądy dla użytkownika: palety https://claude.ai/artifact/K3r2RAE9SNFuCcR1heeWkM (slug 922a321f-8da3-4df7-a34f-2adbba583ffe),
+  kategorie https://claude.ai/artifact/LwUXiVLbMjRFRr9Z5vhssB (slug a178c389-e539-4d26-9103-695633129276).
+
+## Ograniczenia GitHuba w tym środowisku
+
+- PR zakłada się przez `gh api repos/longgames/biedrashop/pulls` (bywa chwilowy błąd 500 – sprawdzić, czy PR już nie istnieje).
+- Nie da się usuwać ani zmieniać cudzych gałęzi (403) – prosić użytkownika (GitHub → Branches).
+- Po scaleniu PR: `git merge --ff-only origin/main` na gałęzi roboczej, potem dalsza praca.
+- Uwaga na równoległe sesje: 10.12 inna sesja wrzuciła na `main` starszą, zbudowaną wersję (PR #1) – źródłem prawdy jest
+  ten kod (`src/`), nie zbudowane pliki w katalogu głównym.
+
 ## Sposób pracy z użytkownikiem
 
 - Gałąź robocza, PR do `main` dopiero na prośbę („Rób PR”); po scaleniu GitHub Actions publikuje na GitHub Pages.
