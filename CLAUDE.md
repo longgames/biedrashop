@@ -13,8 +13,9 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
   na podpowiedzi, Enter dodaje); na telefonie bez zmian.
 - Dodaj ma dwa sposoby (przełącznik „Wpisz” / „Z listy” na górze ekranu, domyślnie „Wpisz”): „Z listy” (`PickList.tsx`)
   pokazuje produkty sklepu (domyślnie Biedronka) ułożone jak w sklepie (`pickSections`: plan + produkty sklepu spoza planu
-  wg kategorii; sklep bez planu – grupy kategorii); stuknięcie zaznacza/odznacza potrzebne, przy zaznaczonym licznik ilości;
-  szukajka i filtr „Zaznaczone”.
+  wg kategorii; sklep bez planu – grupy kategorii); stuknięcie zaznacza/odznacza potrzebne, przy zaznaczonym − / + ilości;
+  szukajka i filtr „Zaznaczone”. Wygląd jak wydruk w „Kup”: biała kartka, zaznaczone pogrubione z czarnym polem;
+  na komputerze jeden pasek narzędzi i kolumny (cała lista Biedronki mieści się na ekranie 1280×800 / 1366×768).
 - Domyślne sklepy: Biedronka, Szubryt, Warzywniak, Internet. Gdy nic nie wiadomo – Biedronka.
 - Wbudowane kategorie (uzgodnione 10.12, `DEFAULT_CATS` w `model.ts`, tabela: https://claude.ai/artifact/LwUXiVLbMjRFRr9Z5vhssB):
   Warzywa i owoce (Biedronka + Warzywniak), Zioła i przyprawy, Pieczywo, Nabiał (z serami i jajkami), Mięso i wędliny (Szubryt),

@@ -469,30 +469,61 @@ blockquote { margin: 8px 0; padding-left: 10px; border-left: 3px solid var(--lin
   .chip.tab-first .tab-key { display: inline-block; }
 }
 
-/* Dodaj → „Z listy”: zaznaczanie produktów na planie sklepu */
+/* Dodaj → „Z listy”: biała kartka jak wydruk w „Kup”; na komputerze cała lista na jednym ekranie */
 .add-mode { margin: 0 0 12px; }
 .add-mode button { gap: 7px; }
+.pick-bar { display: flex; flex-direction: column; }
 .pick-stores { margin-bottom: 10px; }
-.pick-tools { position: sticky; top: calc(60px + env(safe-area-inset-top)); z-index: 8; display: flex; gap: 8px; align-items: center; background: var(--bg); padding: 4px 0 10px; }
-.pick-tools input { min-width: 0; }
-.pick-sec { margin: 6px 0 16px; }
-.pick-sec h3 { font-size: .95rem; margin: 0 0 6px; }
-.pick-rows { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.pick-rows li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-right: 8px; }
-.pick-rows li:first-child { border-top: 0; }
-.pick-rows li.gap { border-top: 6px solid var(--bg); }
-.pick-rows li.on { background: var(--accent-soft); }
-.pick-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: var(--ink); text-align: left; padding: 11px 12px; font-size: 1rem; }
-.pick-main .box {
-  flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--muted); display: grid; place-items: center;
-  font-size: .8rem; font-weight: 800; color: var(--accent-ink);
+.pick-tools { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.pick-tools input { flex: 1; min-width: 0; }
+.pick-paper { padding: 14px 16px 10px; }
+.pick-paper .paper-head { margin-bottom: 8px; align-items: baseline; }
+.pick-cols { column-width: 190px; column-gap: 22px; }
+.pick-sec h3 {
+  font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 2px; padding-top: 2px;
+  border-bottom: 1px solid #999; color: #333; break-after: avoid;
 }
-.pick-rows li.on .box { background: var(--accent); border-color: var(--accent); }
-.pick-rows li.on .pick-name { font-weight: 650; }
-.pick-name { overflow: hidden; text-overflow: ellipsis; }
-.pick-qty { display: flex; align-items: center; gap: 6px; flex: none; }
-.pick-qty .stepper input { width: 46px; }
+.pick-sec { margin-bottom: 10px; }
+.pick-sec ul { list-style: none; margin: 0; padding: 0; }
+.pick-sec li { display: flex; align-items: center; gap: 4px; border-bottom: 1px dotted #ccc; break-inside: avoid; }
+.pick-sec li.gap { margin-top: 7px; }
+.pick-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; border: 0; background: none; color: #333;
+  text-align: left; padding: 9px 2px; font-size: 1rem; cursor: pointer;
+}
+.pick-paper .pbox {
+  width: 16px; height: 16px; border: 1.5px solid #444; border-radius: 3px; flex: none; transform: none;
+  display: grid; place-items: center; font-size: .7rem; font-weight: 800; line-height: 1; color: #fff;
+}
+.pick-sec li.need .pick-main { color: #000; font-weight: 700; }
+.pick-sec li.need .pbox { background: #111; border-color: #111; }
+.pick-sec .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pq { display: inline-flex; align-items: center; gap: 2px; flex: none; color: #000; }
+.pq b { min-width: 26px; text-align: center; font-size: .95rem; white-space: nowrap; }
+.pq button {
+  width: 34px; height: 34px; border: 1px solid #bbb; background: #f4f4f4; color: #111; border-radius: 6px;
+  font-size: 1.1rem; line-height: 1; display: grid; place-items: center; cursor: pointer;
+}
+.pq button:hover { background: #e8e8e8; }
+.pick-empty { color: #666; margin: 8px 0; }
+@media (hover: hover) and (pointer: fine) {
+  .pick-main:hover .pname { text-decoration: underline; text-decoration-color: #bbb; }
+}
 @media (min-width: 900px) {
-  .add-mode { max-width: 420px; }
-  .pick-secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0 16px; align-items: start; }
+  /* jeden pasek narzędzi i zwarta kartka – lista Biedronki mieści się na ekranie */
+  .pick-bar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
+  .pick-bar .add-mode, .pick-stores, .pick-tools { margin: 0; }
+  .pick-bar .add-mode { flex: 0 0 260px; }
+  .pick-tools { flex: 1; min-width: 260px; }
+  .pick-tools input { padding-top: 7px; padding-bottom: 7px; }
+  .pick-paper { padding: 12px 18px 6px; }
+  .pick-paper .paper-head { margin-bottom: 4px; font-size: 1rem; }
+  .pick-cols { column-width: 172px; column-gap: 20px; }
+  .pick-sec { margin-bottom: 5px; }
+  .pick-sec h3 { font-size: .68rem; }
+  .pick-sec li.gap { margin-top: 4px; }
+  .pick-main { padding: 2px 1px; font-size: .86rem; line-height: 1.3; gap: 6px; }
+  .pick-paper .pbox { width: 12px; height: 12px; font-size: .55rem; border-radius: 2px; }
+  .pq b { font-size: .82rem; min-width: 22px; }
+  .pq button { width: 20px; height: 20px; font-size: .85rem; border-radius: 4px; }
 }
