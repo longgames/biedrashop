@@ -124,8 +124,7 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
   if (mode === 'list')
     return (
       <div className="screen add-screen">
-        {modeSeg}
-        <PickList ctx={ctx} />
+        <PickList ctx={ctx} head={modeSeg} />
       </div>
     );
 
