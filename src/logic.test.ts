@@ -418,3 +418,19 @@ describe('wbudowane kategorie i słownik', () => {
     expect(migrateCats(d)).toEqual([]);
   });
 });
+
+describe('Dodaj → Z listy', () => {
+  it('plan sklepu z produktami spoza planu, sklep bez planu wg kategorii', async () => {
+    const { pickSections } = await import('./ui/PickList');
+    let d = add(starterList(), 'rukola, coś dziwnego');
+    const b = pickSections(d, 'biedronka');
+    expect(b.map((s) => s.name)).toEqual(['Alejka 1', 'Alejka 2', 'Alejka 3', 'Alejka 4', 'Pozostałe']);
+    expect(b[0].rows.map((r) => d.products![r.pid].name)).toContain('Rukola');
+    expect(b.reduce((n, s) => n + s.rows.length, 0)).toBe(104 + 2);
+    expect(pickSections(d, 'szubryt').map((s) => s.name)).toEqual(['Mięsny']);
+    d = add(d, 'banany @warzywniak');
+    const w = pickSections(d, 'warzywniak');
+    expect(w[0].name).toBe('Warzywa i owoce');
+    expect(w[0].rows.length).toBeGreaterThan(20);
+  });
+});

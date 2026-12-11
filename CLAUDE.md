@@ -11,6 +11,10 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
   „Kolejność dodania” (najnowsze na górze) / „A–Z”, wybór zapamiętany na urządzeniu. Sama nazwa („jajka”) = „trzeba kupić”,
   ilość opcjonalna (podpowiedź „zwykle N” z historii). Komputer: TAB dokańcza wpis pierwszą podpowiedzią (znaczek „Tab”
   na podpowiedzi, Enter dodaje); na telefonie bez zmian.
+- Dodaj ma dwa sposoby (przełącznik „Wpisz” / „Z listy” na górze ekranu, domyślnie „Wpisz”): „Z listy” (`PickList.tsx`)
+  pokazuje produkty sklepu (domyślnie Biedronka) ułożone jak w sklepie (`pickSections`: plan + produkty sklepu spoza planu
+  wg kategorii; sklep bez planu – grupy kategorii); stuknięcie zaznacza/odznacza potrzebne, przy zaznaczonym licznik ilości;
+  szukajka i filtr „Zaznaczone”.
 - Domyślne sklepy: Biedronka, Szubryt, Warzywniak, Internet. Gdy nic nie wiadomo – Biedronka.
 - Wbudowane kategorie (uzgodnione 10.12, `DEFAULT_CATS` w `model.ts`, tabela: https://claude.ai/artifact/LwUXiVLbMjRFRr9Z5vhssB):
   Warzywa i owoce (Biedronka + Warzywniak), Zioła i przyprawy, Pieczywo, Nabiał (z serami i jajkami), Mięso i wędliny (Szubryt),
@@ -55,7 +59,9 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
 ## Wygląd (ustalony z użytkownikiem 10.12)
 
 - Nowoczesny, lekki: prostokątne przyciski z lekko zaokrąglonymi rogami (8 px; karty 10 px, okienka 14 px), cienkie linie,
-  ikony kreską (`src/ui/icons.tsx`), bez emoji w przyciskach. Na telefonie dolny pasek z „pigułką” za aktywną ikoną.
+  ikony kreską (`src/ui/icons.tsx`), bez emoji w przyciskach.
+- Zakładki Dodaj / Kup / Planer zawsze na górze, w przyklejonym nagłówku (od 11.12 także na telefonie – dolnego paska
+  już nie ma): na telefonie ikona aplikacji + trzy zakładki jako segmenty, na komputerze nazwa aplikacji + zakładki.
 - Palety kolorów (`src/theme.ts`, CSS `[data-palette=…]` w `styles.css` – nie `data-theme`, bo ten atrybut ustawia podgląd claude.ai):
   Granat (domyślna od 10.12, ciemna niebieska, rozjaśniona), Szałwia, Ocean, Grafit, Terakota, Noc (ciemna). Wybór w Planer → Wygląd, zapamiętany na urządzeniu.
   Porównanie palet dla użytkownika: https://claude.ai/artifact/K3r2RAE9SNFuCcR1heeWkM – użytkownik wybrał Granat (`DEFAULT_THEME`, `data-palette` w `index.html`, kolory w manifeście).
@@ -73,7 +79,7 @@ Zasady tworzenia jak w projekcie Dominionek (zbludzakowe-zabawy/Dominionek): Rea
 - `src/importer.ts` – .xlsx (fflate + własny odczyt XML) i CSV → alejki (`gridToSections`) → zapisy (`applyImport`).
 - `src/sync/` – `list.ts` (`ListStore`: localStorage + kolejka zapisów + strumień z Firebase), `firebase.ts`/`transport.ts`
   (z Dominionka), `config.ts` (`LIST_DB` – adres bazy; pusty = tylko to urządzenie).
-- `src/ui/` – `App.tsx` (zakładki: dół na telefonie, góra na komputerze ≥900 px), `AddScreen.tsx`, `ShopScreen.tsx`,
+- `src/ui/` – `App.tsx` (zakładki na górze), `AddScreen.tsx` (+ `PickList.tsx`), `ShopScreen.tsx`,
   `PlannerScreen.tsx`, `SharePanel.tsx`, `common.tsx` (okienka z Esc, `ConfirmButton`, kolory sklepów).
 - Firebase: projekt `zakupownik-1807a`, baza https://zakupownik-1807a-default-rtdb.europe-west1.firebasedatabase.app
   (`LIST_DB` w `src/sync/config.ts`). Reguły: `firebase/database.rules.json` – użytkownik opublikował je 10.12; każdą zmianę

@@ -49,3 +49,9 @@ export const IconNote = (p: { size?: number }) => (
     <path d="m12.5 6.5 5 5" />
   </Ico>
 );
+export const IconKeyboard = (p: { size?: number }) => (
+  <Ico {...p}>
+    <rect x="2.5" y="6" width="19" height="12" rx="2" />
+    <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+  </Ico>
+);
